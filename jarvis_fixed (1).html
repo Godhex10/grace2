@@ -1,0 +1,2753 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>J.A.R.V.I.S · Widgets</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-rotate@0.2.8/dist/leaflet-rotate-src.js"></script>
+<!-- CodeMirror -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/theme/dracula.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/htmlmixed/htmlmixed.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/css/css.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/xml/xml.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/comment/comment.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@200;300;400;600&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* ══════════════════════════════════════════
+   BASE RESET & BODY
+   ══════════════════════════════════════════ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: #000000;
+  font-family: 'Share Tech Mono', monospace;
+  color: #d1d1d1;
+  user-select: none;
+}
+
+/* ══════════════════════════════════════════
+   BACKGROUND & FRAME
+   ══════════════════════════════════════════ */
+.grid-bg {
+  position: fixed; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.04) 1px, transparent 1px);
+  background-size: clamp(28px,4vw,48px) clamp(28px,4vw,48px);
+}
+.grid-bg::after {
+  content:''; position:absolute; inset:0;
+  background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 20%, rgba(0,0,0,0.85) 100%);
+}
+
+.border-frame {
+  position: fixed; inset: 6px; z-index: 6; pointer-events: none;
+  border: 1.5px solid rgba(255,255,255,0.25);
+  clip-path: polygon(0% 2.5%,1.2% 0%,98.8% 0%,100% 2.5%,100% 97.5%,98.8% 100%,1.2% 100%,0% 97.5%);
+  animation: borderPulse 4s ease-in-out infinite;
+}
+.border-frame::before {
+  content:''; position:absolute; inset:-4px;
+  box-shadow: 0 0 14px 2px rgba(255,255,255,0.1), 0 0 40px 4px rgba(255,255,255,0.04), inset 0 0 12px 1px rgba(255,255,255,0.08);
+  clip-path: inherit;
+  animation: borderPulse 4s ease-in-out infinite;
+}
+@keyframes borderPulse {
+  0%,100% { box-shadow:0 0 8px rgba(255,255,255,.15),0 0 22px rgba(255,255,255,.03),inset 0 0 8px rgba(255,255,255,.04); }
+  50%     { box-shadow:0 0 18px rgba(255,255,255,.4),0 0 45px rgba(255,255,255,.12),inset 0 0 18px rgba(255,255,255,.1); }
+}
+
+/* ══════════════════════════════════════════
+   STATUS BAR
+   ══════════════════════════════════════════ */
+.status-txt {
+  position:fixed; top:clamp(14px,3vw,28px); left:50%; transform:translateX(-50%);
+  font-size:clamp(8px,1.2vmin,11px); letter-spacing:.3em;
+  color:rgba(255,255,255,.4); text-transform:uppercase;
+  white-space:nowrap; z-index:20;
+}
+
+/* ══════════════════════════════════════════
+   ORB
+   ══════════════════════════════════════════ */
+.stage {
+  position: fixed;
+  top: 0; left: 0; width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+  z-index: 2;
+  transition: all 0.8s cubic-bezier(0.25, 1, 0.5, 1);
+  pointer-events: none;
+}
+body.map-active .stage,
+body.kanban-active .stage {
+  top: auto; left: auto;
+  bottom: clamp(16px, 3.5vw, 36px);
+  right: clamp(20px, 4vw, 35px);
+  width: clamp(130px, 28vmin, 240px);
+  height: clamp(130px, 28vmin, 240px);
+  z-index: 1000;
+}
+.orb-wrap {
+  position: relative;
+  width: clamp(130px,28vmin,240px); height: clamp(130px,28vmin,240px);
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: auto;
+}
+.orb-glow {
+  position:absolute; inset:-70%; border-radius:50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 65%);
+  animation: orbGlow 3.5s ease-in-out infinite;
+}
+@keyframes orbGlow { 0%,100%{opacity:.5;transform:scale(1)} 50%{opacity:1;transform:scale(1.1)} }
+.orb-svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+@keyframes rp  { 0%,100%{stroke-width:4;opacity:.75} 50%{stroke-width:6;opacity:1} }
+@keyframes as  { to{transform:rotate(360deg)} }
+@keyframes asr { to{transform:rotate(-360deg)} }
+.rm  { fill:none; animation:rp 3.2s ease-in-out infinite; }
+.rs  { fill:none; animation:rp 3.2s ease-in-out infinite .1s; }
+.aw  { fill:none; stroke:rgba(255,255,255,.9); stroke-linecap:round; animation:as 9s linear infinite; transform-origin:50% 50%; }
+.aw2 { fill:none; stroke:rgba(180,180,180,.6); stroke-linecap:round; animation:asr 13s linear infinite; transform-origin:50% 50%; }
+.orb-core {
+  position:absolute; inset:13%; border-radius:50%; z-index:2;
+  background: radial-gradient(circle at 38% 32%, #141414 0%, #050505 70%);
+}
+.orb-label {
+  position:absolute; z-index:3;
+  font-family:'Exo 2',sans-serif; font-weight:200;
+  letter-spacing:.28em; color:rgba(255,255,255,.95);
+  font-size:clamp(8px,1.8vmin,16px);
+  animation:lb 3.2s ease-in-out infinite;
+}
+@keyframes lb {
+  0%,100%{opacity:.7;text-shadow:0 0 8px rgba(255,255,255,.3)}
+  50%{opacity:1;text-shadow:0 0 18px rgba(255,255,255,.6)}
+}
+
+/* ══════════════════════════════════════════
+   SHARED ANIMATIONS & KEYFRAMES
+   ══════════════════════════════════════════ */
+@keyframes dotBlink { 0%,100%{opacity:1} 50%{opacity:.3} }
+@keyframes wScan {
+  0%  { top: 28px; opacity:1; }
+  95% { top: 100%; opacity:.2; }
+  100%{ top: 28px; opacity:0; }
+}
+@keyframes slideIn {
+  from { opacity:0; transform:translateX(-24px) scale(0.96); filter:blur(4px); }
+  to   { opacity:1; transform:translateX(0) scale(1); filter:blur(0); }
+}
+@keyframes slideInR {
+  from { opacity:0; transform:translateX(24px) scale(0.96); filter:blur(4px); }
+  to   { opacity:1; transform:translateX(0) scale(1); filter:blur(0); }
+}
+@keyframes slideOut {
+  from { opacity:1; transform:translateX(0) scale(1); filter:blur(0); }
+  to   { opacity:0; transform:translateX(-16px) scale(0.96); filter:blur(4px); }
+}
+@keyframes slideOutR {
+  from { opacity:1; transform:translateX(0) scale(1); filter:blur(0); }
+  to   { opacity:0; transform:translateX(16px) scale(0.96); filter:blur(4px); }
+}
+@keyframes fullscreenFadeIn  { from{opacity:0;filter:blur(6px)} to{opacity:1;filter:blur(0)} }
+@keyframes fullscreenFadeOut { from{opacity:1;filter:blur(0)} to{opacity:0;filter:blur(6px)} }
+@keyframes detailFadeIn {
+  from { opacity:0; transform:translate(-50%,-50%) scale(0.92); filter:blur(4px); }
+  to   { opacity:1; transform:translate(-50%,-50%) scale(1); filter:blur(0); }
+}
+@keyframes detailFadeOut {
+  from { opacity:1; transform:translate(-50%,-50%) scale(1); filter:blur(0); }
+  to   { opacity:0; transform:translate(-50%,-50%) scale(0.92); filter:blur(4px); }
+}
+@keyframes backdropIn  { from{opacity:0} to{opacity:1} }
+@keyframes backdropOut { from{opacity:1} to{opacity:0} }
+
+/* ══════════════════════════════════════════
+   WIDGET BASE
+   ══════════════════════════════════════════ */
+.widget {
+  position: fixed; z-index: 50; min-width: 260px;
+  background: linear-gradient(135deg, rgba(20,20,20,0.65) 0%, rgba(5,5,5,0.55) 50%, rgba(15,15,15,0.60) 100%);
+  backdrop-filter: blur(28px) saturate(100%) brightness(1.0);
+  -webkit-backdrop-filter: blur(28px) saturate(100%) brightness(1.0);
+  border: 1px solid rgba(255,255,255,0.2); border-radius: 4px;
+  box-shadow:
+    0 0 0 1px rgba(255,255,255,0.04),
+    0 0 15px rgba(255,255,255,0.05),
+    0 12px 40px rgba(0,0,0,0.85),
+    0 4px 16px rgba(0,0,0,0.7),
+    inset 0 1px 0 rgba(255,255,255,0.08),
+    inset 1px 0 0 rgba(255,255,255,0.04),
+    inset 0 -1px 0 rgba(0,0,0,0.5);
+  overflow: hidden;
+  animation: slideIn 0.4s cubic-bezier(0.22,1,0.36,1) both;
+}
+.widget::before {
+  content:''; position:absolute; inset:0; border-radius:inherit;
+  background:
+    radial-gradient(ellipse 60% 40% at 0% 0%, rgba(255,255,255,0.05) 0%, transparent 60%),
+    radial-gradient(ellipse 50% 50% at 100% 100%, rgba(100,100,100,0.04) 0%, transparent 60%);
+  pointer-events:none; z-index:0;
+}
+.widget::after {
+  content:''; position:absolute; bottom:0; left:0; width:14px; height:14px;
+  background: linear-gradient(45deg, rgba(255,159,26,0.25) 0%, transparent 60%);
+  z-index:1; pointer-events:none;
+}
+.widget.from-right  { animation: slideInR 0.4s cubic-bezier(0.22,1,0.36,1) both; }
+.widget.closing     { animation: slideOut 0.3s cubic-bezier(0.55,0,1,0.45) both; }
+.widget.from-right.closing { animation: slideOutR 0.3s cubic-bezier(0.55,0,1,0.45) both; }
+
+/* Widget header */
+.w-header {
+  display:flex; align-items:center; gap:8px; padding:7px 11px;
+  background: linear-gradient(90deg, rgba(255,255,255,0.08) 0%, rgba(150,150,150,0.04) 60%, rgba(100,100,100,0.02) 100%);
+  border-bottom:1px solid rgba(255,255,255,0.15);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.05);
+  cursor:grab; position:relative; z-index:2;
+}
+.w-header:active { cursor:grabbing; }
+.w-header-dot {
+  width:5px; height:5px; border-radius:50%; background:#ffffff;
+  box-shadow:0 0 6px #ffffff, 0 0 12px rgba(255,255,255,0.4);
+  animation:dotBlink 2s ease-in-out infinite; flex-shrink:0;
+}
+.w-header-label {
+  font-size:9px; letter-spacing:3px; text-transform:uppercase;
+  color:rgba(255,255,255,0.85); font-family:'Share Tech Mono',monospace;
+  flex:1; text-shadow:0 0 10px rgba(255,255,255,0.2);
+}
+.w-close {
+  width:16px; height:16px; border:1px solid rgba(255,255,255,0.2); border-radius:3px;
+  background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:9px; color:rgba(255,255,255,0.5); transition:all 0.15s; flex-shrink:0;
+}
+.w-close:hover { background:rgba(255,159,26,0.18); border-color:rgba(255,159,26,0.5); color:#ff9f1a; box-shadow:0 0 8px rgba(255,159,26,0.25); }
+.w-scan {
+  position:absolute; left:0; right:0; height:1px; top:0;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
+  animation:wScan 4s linear infinite; pointer-events:none; z-index:2;
+}
+
+/* ══════════════════════════════════════════
+   MUSIC WIDGET
+   ══════════════════════════════════════════ */
+#w-music { top:54%; left:32%; width:300px; }
+.music-body { display:flex; gap:11px; padding:12px; align-items:center; position:relative; z-index:1; }
+.album-art {
+  width:62px; height:62px; border-radius:4px;
+  border:1px solid rgba(255,255,255,0.15);
+  background:linear-gradient(135deg, rgba(30,30,30,0.6), rgba(10,10,10,0.8));
+  backdrop-filter:blur(8px); flex-shrink:0; overflow:hidden; position:relative;
+  box-shadow:0 4px 16px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.album-art-inner {
+  width:100%; height:100%;
+  background:radial-gradient(circle at 30% 30%, #4a4a4a 0%, #242424 50%, #0a0a0a 100%);
+  display:flex; align-items:center; justify-content:center; font-size:20px; filter:grayscale(1);
+}
+.album-art::after { content:''; position:absolute; inset:0; background:linear-gradient(135deg, rgba(255,255,255,0.05) 0%, transparent 60%); }
+.music-info { flex:1; min-width:0; }
+.track-title {
+  font-family:'Exo 2',sans-serif; font-size:13px; font-weight:600; color:#ffffff;
+  letter-spacing:0.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:2px;
+}
+.track-artist { font-size:10px; color:rgba(255,255,255,0.5); letter-spacing:1px; margin-bottom:8px; }
+.progress-wrap { display:flex; align-items:center; gap:7px; margin-bottom:8px; }
+.progress-time { font-size:9px; color:#666666; flex-shrink:0; }
+.progress-bar { flex:1; height:3px; background:rgba(255,255,255,0.1); border-radius:2px; position:relative; cursor:pointer; }
+.progress-fill { height:100%; background:linear-gradient(90deg,#8a8a8a,#ffffff); border-radius:2px; width:55%; position:relative; }
+.progress-fill::after { content:''; position:absolute; right:-3px; top:-3px; width:8px; height:8px; border-radius:50%; background:#ffffff; box-shadow:0 0 6px #ffffff; }
+.music-controls { display:flex; align-items:center; gap:8px; }
+.ctrl-btn { width:26px; height:26px; border:1px solid rgba(255,255,255,0.15); border-radius:3px; background:rgba(255,255,255,0.05); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:10px; color:rgba(255,255,255,0.6); transition:all 0.15s; }
+.ctrl-btn:hover { border-color:rgba(255,255,255,0.5); color:#ffffff; background:rgba(255,255,255,0.12); }
+.ctrl-btn.play { width:30px; height:30px; border-color:rgba(255,159,26,0.4); background:rgba(255,159,26,0.1); color:#ff9f1a; font-size:12px; }
+.ctrl-btn.play:hover { background:rgba(255,159,26,0.2); box-shadow:0 0 12px rgba(255,159,26,0.25); }
+.idle-badge { font-size:8px; letter-spacing:2px; color:rgba(255,255,255,0.3); border:1px solid rgba(255,255,255,0.1); padding:1px 5px; border-radius:2px; margin-left:auto; }
+
+/* ══════════════════════════════════════════
+   CHAT WIDGET
+   ══════════════════════════════════════════ */
+#w-chat { top:12%; left:2%; width:280px; }
+.chat-body { height:240px; overflow-y:auto; padding:10px 12px; display:flex; flex-direction:column; gap:6px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,0.1) transparent; position:relative; z-index:1; scroll-behavior:smooth; }
+.chat-body::-webkit-scrollbar { width:3px; }
+.chat-body::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.15); border-radius:2px; }
+.chat-line { font-size:11px; line-height:1.6; font-family:'Share Tech Mono',monospace; }
+.chat-line.user { color:rgba(255,255,255,0.85); }
+.chat-line.user::before { content:'$ '; color:rgba(255,255,255,0.4); }
+.chat-line.jarvis { color:#ff9f1a; font-weight:bold; }
+.chat-line.jarvis::before { content:'> '; color:rgba(255,159,26,0.7); }
+.chat-line.sys { color:rgba(255,255,255,0.3); font-size:9px; letter-spacing:1px; text-transform:uppercase; border-top:1px solid rgba(255,255,255,0.08); padding-top:4px; margin-top:2px; }
+.chat-input-wrap { display:flex; align-items:center; gap:8px; padding:8px 10px; border-top:1px solid rgba(255,255,255,0.12); background:rgba(5,5,5,0.6); backdrop-filter:blur(8px); position:relative; z-index:1; }
+.chat-input { flex:1; background:transparent; border:none; outline:none; font-family:'Share Tech Mono',monospace; font-size:11px; color:rgba(255,255,255,0.8); caret-color:#ffffff; }
+.chat-input::placeholder { color:rgba(255,255,255,0.25); }
+.chat-send { font-size:9px; color:rgba(255,255,255,0.5); border:1px solid rgba(255,255,255,0.15); padding:2px 7px; border-radius:2px; cursor:pointer; transition:all 0.15s; }
+.chat-send:hover { border-color:rgba(255,255,255,0.4); color:#ffffff; }
+.img-btn { font-size:9px; color:rgba(180,180,180,0.4); cursor:pointer; border:1px solid rgba(255,255,255,0.1); padding:2px 5px; border-radius:2px; }
+
+/* ══════════════════════════════════════════
+   SYSTEM STATS WIDGET
+   ══════════════════════════════════════════ */
+#w-sys { top:10%; right:3%; width:270px; }
+.sys-body { padding:12px; display:flex; flex-direction:column; gap:10px; position:relative; z-index:1; }
+.sys-row { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; }
+.sys-label { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.4); }
+.sys-val   { font-size:11px; color:#ffffff; }
+.sys-val.warn { color:#ff9f1a; }
+.sys-val.crit { color:#ff4444; }
+.bar-track { height:3px; background:rgba(255,255,255,0.08); border-radius:2px; overflow:hidden; }
+.bar-fill { height:100%; border-radius:2px; background:linear-gradient(90deg,#666666,#ffffff); }
+.bar-fill.warn { background:linear-gradient(90deg,#b36b00,#ff9f1a); }
+.bar-fill.crit { background:linear-gradient(90deg,#aa0000,#ff4444); }
+.sys-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; padding-top:4px; border-top:1px solid rgba(255,255,255,0.08); }
+.sys-chip { background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); backdrop-filter:blur(8px); border-radius:4px; padding:7px 6px; text-align:center; }
+.sys-chip-val { font-size:14px; color:#ffffff; display:block; margin-bottom:2px; }
+.sys-chip-lbl { font-size:8px; color:rgba(255,255,255,0.35); letter-spacing:1px; text-transform:uppercase; }
+.sys-status { display:flex; align-items:center; gap:6px; padding:6px 8px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.12); backdrop-filter:blur(8px); border-radius:4px; font-size:9px; color:rgba(255,255,255,0.6); letter-spacing:1px; }
+.status-led { width:5px; height:5px; border-radius:50%; background:#ffffff; box-shadow:0 0 6px #ffffff; animation:dotBlink 2s ease-in-out infinite; flex-shrink:0; }
+
+/* ══════════════════════════════════════════
+   WEATHER WIDGET
+   ══════════════════════════════════════════ */
+#w-weather { bottom:12%; left:2%; width:255px; }
+.weather-body { padding:14px; position:relative; z-index:1; }
+.weather-main { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+.weather-temp { font-family:'Exo 2',sans-serif; font-size:38px; font-weight:200; color:#ffffff; line-height:1; letter-spacing:-1px; }
+.weather-temp sup { font-size:16px; vertical-align:super; color:rgba(255,255,255,0.5); }
+.weather-right { text-align:right; filter:grayscale(1) brightness(1.2); }
+.weather-icon { font-size:28px; margin-bottom:4px; }
+.weather-desc { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.4); }
+.weather-loc  { font-size:10px; color:rgba(255,255,255,0.5); margin-top:2px; }
+.weather-divider { height:1px; background:rgba(255,255,255,0.1); margin-bottom:10px; }
+.weather-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; }
+.w-stat { text-align:center; }
+.w-stat-val { font-size:12px; color:#c5c5c5; display:block; margin-bottom:2px; }
+.w-stat-lbl { font-size:8px; letter-spacing:1px; text-transform:uppercase; color:rgba(255,255,255,0.3); }
+.weather-forecast { display:flex; gap:6px; margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08); filter:grayscale(1); }
+.fc-day { flex:1; text-align:center; }
+.fc-day-name { font-size:8px; color:rgba(255,255,255,0.35); letter-spacing:1px; margin-bottom:3px; }
+.fc-icon { font-size:14px; margin-bottom:2px; }
+.fc-temp { font-size:10px; color:rgba(255,255,255,0.5); }
+
+/* ══════════════════════════════════════════
+   MAP WIDGET
+   ══════════════════════════════════════════ */
+#w-map {
+  position:fixed; inset:0; z-index:1; overflow:hidden; display:none;
+  animation:fullscreenFadeIn .7s cubic-bezier(.22,1,.36,1) both;
+}
+#w-map.closing { animation:fullscreenFadeOut .5s cubic-bezier(.55,0,1,0.45) both; }
+#leaflet-map { position:absolute; top:0; left:0; width:100%; height:100%; background:transparent !important; z-index:1; }
+.map-header { position:absolute; top:clamp(20px,4vw,35px); left:clamp(20px,4vw,35px); z-index:1000; display:flex; align-items:center; gap:12px; padding:8px 14px; background:rgba(0,12,30,0.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(0,190,255,0.25); border-radius:4px; box-shadow:0 4px 24px rgba(0,0,0,0.6); }
+.map-header-dot { width:5px; height:5px; border-radius:50%; background:#00d4ff; box-shadow:0 0 8px #00d4ff; animation:dotBlink 2s ease-in-out infinite; }
+.map-header-label { font-size:9px; letter-spacing:3.5px; text-transform:uppercase; color:rgba(0,220,255,0.85); text-shadow:0 0 10px rgba(0,200,255,0.4); }
+.map-coords { font-size:9px; letter-spacing:1.5px; color:rgba(0,180,255,0.5); margin-left:10px; }
+.map-footer { position:absolute; top:clamp(20px,4vw,35px); right:clamp(20px,4vw,35px); z-index:1000; display:flex; align-items:center; gap:10px; padding:8px 14px; background:rgba(0,12,30,0.55); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); border:1px solid rgba(0,190,255,0.25); border-radius:4px; box-shadow:0 4px 24px rgba(0,0,0,0.6); }
+.map-stat { display:flex; align-items:center; gap:6px; font-size:9px; color:rgba(0,180,255,0.45); letter-spacing:1.5px; text-transform:uppercase; }
+.map-stat span { color:rgba(200,225,255,0.7); }
+.footer-div { width:1px; height:14px; background:rgba(0,180,255,0.2); }
+.map-search { display:flex; align-items:center; gap:6px; background:rgba(0,10,25,0.5); border:1px solid rgba(0,180,255,0.2); border-radius:3px; padding:3px 8px; width:170px; }
+.map-search input { background:transparent; border:none; outline:none; font-family:'Share Tech Mono',monospace; font-size:10px; color:rgba(200,225,255,0.75); width:100%; }
+.map-search input::placeholder { color:rgba(0,160,200,0.3); }
+.search-icon { font-size:11px; color:rgba(0,180,255,0.4); }
+.map-zoom-btns { display:flex; gap:4px; }
+.zoom-btn, .map-close { width:24px; height:24px; border:1px solid rgba(0,180,255,0.25); border-radius:3px; background:rgba(0,30,60,0.3); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; color:rgba(0,180,255,0.6); transition:all 0.15s; }
+.zoom-btn:hover, .map-close:hover { border-color:rgba(0,210,255,0.6); color:#00d4ff; background:rgba(0,80,160,.25); }
+.map-close:hover { background:rgba(255,50,50,0.15); border-color:rgba(255,60,60,0.4); color:#ff5555; }
+.leaflet-control-zoom { display:none; }
+.leaflet-control-attribution { background:rgba(0,10,25,.6)!important; color:rgba(0,140,180,.4)!important; font-size:8px!important; backdrop-filter:blur(8px); border:none!important; }
+.leaflet-control-attribution a { color:rgba(0,160,200,.5)!important; }
+.leaflet-popup-content-wrapper { background:rgba(0,20,45,.85)!important; border:1px solid rgba(0,180,255,.25)!important; backdrop-filter:blur(16px)!important; border-radius:6px!important; color:rgba(200,225,255,.85)!important; box-shadow:0 8px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06)!important; font-family:'Share Tech Mono',monospace!important; font-size:11px!important; }
+.leaflet-popup-tip { background:rgba(0,20,45,.85)!important; }
+.leaflet-popup-close-button { color:rgba(0,180,255,.6)!important; }
+.leaflet-tile { transition:opacity .3s ease; }
+
+/* ══════════════════════════════════════════
+   KANBAN BOARD
+   ══════════════════════════════════════════ */
+#w-kanban {
+  position:fixed; inset:0; z-index:10; display:none;
+  background:rgba(0,0,0,0.92); backdrop-filter:blur(4px); overflow:hidden;
+  animation:fullscreenFadeIn .7s cubic-bezier(.22,1,.36,1) both;
+}
+#w-kanban.closing { animation:fullscreenFadeOut .5s cubic-bezier(.55,0,1,0.45) both; }
+#w-kanban::before {
+  content:''; position:absolute; left:0; right:0; height:2px; top:0;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+  animation:kanbanScan 6s linear infinite; pointer-events:none; z-index:100;
+}
+@keyframes kanbanScan { 0%{top:0;opacity:1} 95%{top:100%;opacity:0.1} 100%{top:0;opacity:0} }
+
+.kanban-hud { position:absolute; top:clamp(20px,4vw,35px); left:clamp(20px,4vw,35px); z-index:1000; display:flex; align-items:center; gap:14px; padding:8px 16px; background:rgba(5,5,12,0.7); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,0.15); border-radius:4px; box-shadow:0 4px 24px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06); }
+.kanban-hud-dot { width:5px; height:5px; border-radius:50%; background:#ffffff; box-shadow:0 0 8px #ffffff; animation:dotBlink 2s ease-in-out infinite; }
+.kanban-hud-title { font-size:9px; letter-spacing:3.5px; text-transform:uppercase; color:rgba(255,255,255,0.85); text-shadow:0 0 10px rgba(255,255,255,0.2); }
+.kanban-hud-stats { display:flex; align-items:center; gap:10px; margin-left:8px; }
+.kanban-stat { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,0.3); }
+.kanban-stat span { color:rgba(255,255,255,0.75); }
+.kanban-div { width:1px; height:14px; background:rgba(255,255,255,0.12); }
+.kanban-controls { position:absolute; top:clamp(20px,4vw,35px); right:clamp(20px,4vw,35px); z-index:1000; display:flex; align-items:center; gap:8px; padding:8px 14px; background:rgba(5,5,12,0.7); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); border:1px solid rgba(255,255,255,0.15); border-radius:4px; box-shadow:0 4px 24px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06); }
+.kanban-add-btn { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.55); cursor:pointer; border:1px solid rgba(255,255,255,0.15); border-radius:3px; padding:3px 10px; background:rgba(255,255,255,0.03); transition:all 0.15s; }
+.kanban-add-btn:hover { border-color:rgba(255,255,255,0.4); color:#ffffff; background:rgba(255,255,255,0.08); }
+.kanban-close-btn { width:24px; height:24px; border:1px solid rgba(255,255,255,0.2); border-radius:3px; background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:12px; color:rgba(255,255,255,0.5); transition:all 0.15s; }
+.kanban-close-btn:hover { background:rgba(255,50,50,0.15); border-color:rgba(255,60,60,0.4); color:#ff5555; }
+.kanban-board { position:absolute; top:calc(clamp(20px,4vw,35px) + 50px); left:clamp(20px,4vw,35px); right:clamp(20px,4vw,35px); bottom:clamp(20px,4vw,35px); display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; overflow:hidden; }
+.kanban-col { display:flex; flex-direction:column; background:rgba(8,8,12,0.6); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); border:1px solid rgba(255,255,255,0.1); border-radius:4px; overflow:hidden; box-shadow:0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04); transition:border-color 0.2s; }
+.kanban-col.drag-over { border-color:rgba(255,255,255,0.4); box-shadow:0 0 20px rgba(255,255,255,0.06), 0 8px 32px rgba(0,0,0,0.5); }
+.kanban-col-header { display:flex; align-items:center; gap:8px; padding:10px 14px; border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.03); flex-shrink:0; }
+.kanban-col-dot { width:5px; height:5px; border-radius:50%; flex-shrink:0; }
+.col-todo .kanban-col-dot   { background:rgba(255,255,255,0.4); box-shadow:0 0 6px rgba(255,255,255,0.3); }
+.col-inprog .kanban-col-dot { background:#ff9f1a; box-shadow:0 0 6px rgba(255,159,26,0.6); }
+.col-done .kanban-col-dot   { background:rgba(120,220,120,0.8); box-shadow:0 0 6px rgba(120,220,120,0.5); }
+.kanban-col-title { font-size:9px; letter-spacing:3px; text-transform:uppercase; color:rgba(255,255,255,0.6); flex:1; }
+.kanban-col-count { font-size:9px; color:rgba(255,255,255,0.25); border:1px solid rgba(255,255,255,0.1); padding:1px 6px; border-radius:10px; min-width:22px; text-align:center; }
+.kanban-cards { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:8px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,0.08) transparent; }
+.kanban-cards::-webkit-scrollbar { width:3px; }
+.kanban-cards::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:2px; }
+
+/* Task cards */
+.k-card { background:linear-gradient(135deg, rgba(22,22,28,0.8) 0%, rgba(10,10,14,0.7) 100%); border:1px solid rgba(255,255,255,0.1); border-radius:4px; padding:10px 12px; cursor:grab; transition:all 0.18s; position:relative; overflow:hidden; box-shadow:0 2px 12px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.04); }
+.k-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent); }
+.k-card:active { cursor:grabbing; }
+.k-card:hover { border-color:rgba(255,255,255,0.25); background:linear-gradient(135deg, rgba(28,28,36,0.9) 0%, rgba(14,14,20,0.8) 100%); box-shadow:0 4px 20px rgba(0,0,0,0.5), 0 0 12px rgba(255,255,255,0.04), inset 0 1px 0 rgba(255,255,255,0.06); transform:translateY(-1px); }
+.k-card.dragging { opacity:0.4; transform:scale(0.97); }
+.k-card-accent { position:absolute; left:0; top:0; bottom:0; width:2px; }
+.k-card[data-priority="high"] .k-card-accent { background:linear-gradient(180deg,#ff9f1a,rgba(255,159,26,0.2)); }
+.k-card[data-priority="med"]  .k-card-accent { background:linear-gradient(180deg,rgba(255,255,255,0.3),rgba(255,255,255,0.05)); }
+.k-card[data-priority="low"]  .k-card-accent { background:linear-gradient(180deg,rgba(255,255,255,0.1),transparent); }
+.k-card-top { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:6px; gap:8px; }
+.k-card-title { font-size:11px; color:rgba(255,255,255,0.85); line-height:1.5; flex:1; font-family:'Share Tech Mono',monospace; }
+.k-card-priority { font-size:7px; letter-spacing:1px; padding:2px 6px; border-radius:2px; flex-shrink:0; text-transform:uppercase; margin-top:1px; }
+.k-card[data-priority="high"] .k-card-priority { background:rgba(255,159,26,0.12); color:#ff9f1a; border:1px solid rgba(255,159,26,0.25); }
+.k-card[data-priority="med"]  .k-card-priority { background:rgba(255,255,255,0.05); color:#bcbcbc; border:1px solid rgba(255,255,255,0.15); }
+.k-card[data-priority="low"]  .k-card-priority { background:rgba(255,255,255,0.02); color:#666; border:1px solid rgba(255,255,255,0.08); }
+.k-card-meta { display:flex; align-items:center; gap:6px; margin-bottom:8px; flex-wrap:wrap; }
+.k-card-tag { font-size:8px; letter-spacing:1px; padding:1px 5px; border-radius:2px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); color:rgba(255,255,255,0.35); text-transform:uppercase; }
+.k-card-due { font-size:8px; color:rgba(255,255,255,0.25); letter-spacing:1px; margin-left:auto; }
+.k-card-progress { margin-bottom:8px; }
+.k-card-prog-track { height:2px; background:rgba(255,255,255,0.07); border-radius:1px; }
+.k-card-prog-fill { height:100%; border-radius:1px; background:linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.7)); }
+.k-card-bottom { display:flex; align-items:center; justify-content:space-between; }
+.k-card-id { font-size:8px; color:rgba(255,255,255,0.2); letter-spacing:1px; }
+.k-card-open { font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,0.3); cursor:pointer; border:1px solid rgba(255,255,255,0.1); padding:2px 7px; border-radius:2px; background:transparent; transition:all 0.15s; }
+.k-card-open:hover { border-color:rgba(255,255,255,0.35); color:rgba(255,255,255,0.75); background:rgba(255,255,255,0.05); }
+.kanban-col-add { margin:6px 10px 10px; padding:7px; border:1px dashed rgba(255,255,255,0.1); border-radius:3px; text-align:center; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.2); cursor:pointer; transition:all 0.15s; flex-shrink:0; }
+.kanban-col-add:hover { border-color:rgba(255,255,255,0.3); color:rgba(255,255,255,0.5); background:rgba(255,255,255,0.02); }
+
+/* ══════════════════════════════════════════
+   TASK DETAIL WIDGET + BACKDROP
+   ══════════════════════════════════════════ */
+/* Backdrop — sits BELOW the detail widget, z-index 199 */
+#detail-backdrop {
+  position:fixed; inset:0; z-index:199;
+  background:rgba(0,0,0,0.3);
+  backdrop-filter:blur(1.5px);
+  display:none;
+  animation:backdropIn 0.35s ease both;
+}
+#detail-backdrop.closing { animation:backdropOut 0.25s ease both; }
+
+/* Detail widget — z-index 200, centered via transform */
+#w-task-detail {
+  top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  width:340px;
+  z-index:200;
+  animation:detailFadeIn 0.35s cubic-bezier(0.22,1,0.36,1) both;
+}
+#w-task-detail.closing { animation:detailFadeOut 0.25s cubic-bezier(0.55,0,1,0.45) both; }
+
+/* Override slideIn/slideOut for detail since it uses transform centering */
+#w-task-detail.closing { animation:detailFadeOut 0.25s cubic-bezier(0.55,0,1,0.45) both !important; }
+
+.detail-body { padding:14px 14px 10px; position:relative; z-index:1; }
+.detail-title { font-family:'Exo 2',sans-serif; font-size:14px; font-weight:600; color:#ffffff; letter-spacing:0.3px; line-height:1.4; margin-bottom:10px; }
+.detail-meta-row { display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+.detail-priority { font-size:7px; letter-spacing:1px; padding:2px 7px; border-radius:2px; text-transform:uppercase; }
+.detail-priority.hi  { background:rgba(255,159,26,0.12); color:#ff9f1a; border:1px solid rgba(255,159,26,0.25); }
+.detail-priority.med { background:rgba(255,255,255,0.05); color:#bcbcbc; border:1px solid rgba(255,255,255,0.15); }
+.detail-priority.low { background:rgba(255,255,255,0.02); color:#666; border:1px solid rgba(255,255,255,0.08); }
+.detail-tag { font-size:8px; letter-spacing:1px; padding:2px 6px; border-radius:2px; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); color:rgba(255,255,255,0.4); text-transform:uppercase; }
+.detail-due { font-size:8px; color:rgba(255,255,255,0.3); letter-spacing:1px; margin-left:auto; }
+.detail-desc { font-size:10px; color:rgba(255,255,255,0.5); line-height:1.7; margin-bottom:12px; padding:8px 10px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.07); border-radius:3px; }
+.detail-section-label { font-size:8px; letter-spacing:2.5px; text-transform:uppercase; color:rgba(255,255,255,0.3); margin-bottom:6px; }
+.detail-checklist { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
+.detail-check-item { display:flex; align-items:center; gap:8px; padding:5px 8px; background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.07); border-radius:3px; cursor:pointer; transition:all 0.15s; }
+.detail-check-item:hover { background:rgba(255,255,255,0.04); border-color:rgba(255,255,255,0.15); }
+.detail-check-item.checked { opacity:0.4; }
+.detail-cb { width:12px; height:12px; border:1px solid rgba(255,255,255,0.25); border-radius:2px; display:flex; align-items:center; justify-content:center; font-size:8px; color:#ffffff; flex-shrink:0; }
+.detail-check-item.checked .detail-cb { background:rgba(255,255,255,0.1); }
+.detail-check-text { font-size:10px; color:rgba(255,255,255,0.7); flex:1; }
+.detail-check-item.checked .detail-check-text { text-decoration:line-through; color:rgba(150,150,150,0.5); }
+.detail-prog-wrap { margin-bottom:12px; }
+.detail-prog-row { display:flex; justify-content:space-between; margin-bottom:4px; }
+.detail-prog-label { font-size:8px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.3); }
+.detail-prog-pct { font-size:9px; color:rgba(255,255,255,0.6); }
+.detail-prog-track { height:3px; background:rgba(255,255,255,0.08); border-radius:2px; }
+.detail-prog-fill { height:100%; background:linear-gradient(90deg, rgba(255,255,255,0.3), #ffffff); border-radius:2px; transition:width 0.4s ease; }
+.detail-log { height:90px; overflow-y:auto; padding:6px 8px; background:rgba(0,0,0,0.3); border:1px solid rgba(255,255,255,0.07); border-radius:3px; display:flex; flex-direction:column; gap:4px; scrollbar-width:thin; scrollbar-color:rgba(255,255,255,0.08) transparent; }
+.detail-log::-webkit-scrollbar { width:3px; }
+.detail-log::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:2px; }
+.log-line { font-size:9px; color:rgba(255,255,255,0.3); line-height:1.5; }
+.log-line::before { content:'› '; color:rgba(255,255,255,0.15); }
+.log-line.new { color:rgba(255,255,255,0.55); }
+
+/* ══════════════════════════════════════════
+   NEW TASK MODAL
+   ══════════════════════════════════════════ */
+.kanban-modal-backdrop { position:fixed; inset:0; z-index:500; background:rgba(0,0,0,0.7); backdrop-filter:blur(4px); display:none; align-items:center; justify-content:center; }
+.kanban-modal-backdrop.visible { display:flex; }
+.kanban-modal { background:linear-gradient(135deg, rgba(16,16,20,0.95) 0%, rgba(6,6,10,0.95) 100%); border:1px solid rgba(255,255,255,0.18); border-radius:6px; padding:20px; width:340px; box-shadow:0 20px 60px rgba(0,0,0,0.8), inset 0 1px 0 rgba(255,255,255,0.07); animation:slideIn 0.3s cubic-bezier(0.22,1,0.36,1) both; }
+.modal-title { font-size:9px; letter-spacing:3px; text-transform:uppercase; color:rgba(255,255,255,0.7); margin-bottom:16px; }
+.modal-field { margin-bottom:12px; }
+.modal-label { font-size:8px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.3); margin-bottom:5px; display:block; }
+.modal-input { width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:3px; padding:7px 10px; font-family:'Share Tech Mono',monospace; font-size:11px; color:rgba(255,255,255,0.8); caret-color:#ffffff; outline:none; transition:border-color 0.15s; }
+.modal-input:focus { border-color:rgba(255,255,255,0.3); }
+.modal-input::placeholder { color:rgba(255,255,255,0.2); }
+.modal-select { width:100%; background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.12); border-radius:3px; padding:7px 10px; font-family:'Share Tech Mono',monospace; font-size:11px; color:rgba(255,255,255,0.8); outline:none; cursor:pointer; appearance:none; -webkit-appearance:none; }
+.modal-select option { background:#0a0a0e; }
+.modal-btns { display:flex; gap:8px; margin-top:16px; justify-content:flex-end; }
+.modal-btn { font-size:9px; letter-spacing:2px; text-transform:uppercase; padding:6px 14px; border-radius:3px; cursor:pointer; border:1px solid rgba(255,255,255,0.15); background:rgba(255,255,255,0.04); color:rgba(255,255,255,0.5); transition:all 0.15s; }
+.modal-btn:hover { border-color:rgba(255,255,255,0.35); color:#ffffff; background:rgba(255,255,255,0.08); }
+.modal-btn.primary { border-color:rgba(255,255,255,0.3); color:#ffffff; background:rgba(255,255,255,0.08); }
+.modal-btn.primary:hover { background:rgba(255,255,255,0.15); box-shadow:0 0 12px rgba(255,255,255,0.08); }
+
+/* ══════════════════════════════════════════
+   ICON BAR & DOT NAV
+   ══════════════════════════════════════════ */
+.icon-bar { position:fixed; bottom:clamp(16px,3.5vw,36px); left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:clamp(10px,2vw,22px); z-index:20; }
+.icon-btn { width:clamp(28px,4vmin,40px); height:clamp(28px,4vmin,40px); border-radius:4px; border:1px solid rgba(255,255,255,0.15); background:rgba(10,10,10,0.7); display:flex; align-items:center; justify-content:center; cursor:pointer; backdrop-filter:blur(6px); transition:all 0.2s; position:relative; }
+.icon-btn:hover { border-color:rgba(255,255,255,.5); background:rgba(255,255,255,.1); transform:translateY(-3px); }
+.icon-btn.active { border-color:#ffffff; background:rgba(255,255,255,.15); }
+.icon-btn svg { width:14px; height:14px; opacity:.4; transition:opacity .2s; }
+.icon-btn:hover svg, .icon-btn.active svg { opacity:.95; }
+.icon-btn.active svg { stroke:#ffffff !important; }
+.icon-btn .tooltip { position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); background:rgba(10,10,10,0.95); border:1px solid rgba(255,255,255,0.2); font-size:8px; letter-spacing:2px; text-transform:uppercase; color:#ffffff; padding:3px 8px; border-radius:3px; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity 0.15s; }
+.icon-btn:hover .tooltip { opacity:1; }
+.dot-nav { display:flex; gap:5px; align-items:center; margin-top:8px; justify-content:center; }
+.dot-nav span { width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.2); }
+.dot-nav span.on { width:16px; border-radius:2px; background:rgba(255,255,255,.7); }
+
+/* ══════════════════════════════════════════
+   CALENDAR WIDGET
+   ══════════════════════════════════════════ */
+#w-calendar { top:10%; left:50%; transform:translateX(-50%); width:320px; }
+
+.cal-body { padding:12px; position:relative; z-index:1; }
+
+/* Live clock */
+.cal-clock-row {
+  display:flex; align-items:baseline; justify-content:space-between; margin-bottom:12px;
+  padding-bottom:10px; border-bottom:1px solid rgba(255,255,255,0.08);
+}
+.cal-clock {
+  font-family:'Exo 2',sans-serif; font-size:28px; font-weight:200;
+  color:#ffffff; letter-spacing:2px; line-height:1;
+}
+.cal-clock-secs { font-size:14px; color:rgba(255,255,255,0.3); margin-left:2px; }
+.cal-date-label {
+  text-align:right; font-size:9px; letter-spacing:1.5px; text-transform:uppercase;
+  color:rgba(255,255,255,0.4); line-height:1.6;
+}
+
+/* Month navigation */
+.cal-nav {
+  display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;
+}
+.cal-nav-btn {
+  width:20px; height:20px; border:1px solid rgba(255,255,255,0.15); border-radius:3px;
+  background:rgba(255,255,255,0.03); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:10px; color:rgba(255,255,255,0.4); transition:all 0.15s;
+}
+.cal-nav-btn:hover { border-color:rgba(255,255,255,0.4); color:#ffffff; background:rgba(255,255,255,0.08); }
+.cal-month-label {
+  font-size:9px; letter-spacing:3px; text-transform:uppercase; color:rgba(255,255,255,0.75);
+  text-shadow:0 0 10px rgba(255,255,255,0.15);
+}
+
+/* Day-of-week headers */
+.cal-dow-row {
+  display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-bottom:4px;
+}
+.cal-dow {
+  text-align:center; font-size:7px; letter-spacing:1.5px; text-transform:uppercase;
+  color:rgba(255,255,255,0.25); padding:3px 0;
+}
+
+/* Day grid */
+.cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; }
+.cal-day {
+  aspect-ratio:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-start;
+  padding-top:4px; border-radius:3px; cursor:pointer; position:relative;
+  transition:all 0.15s; border:1px solid transparent;
+}
+.cal-day:hover {
+  background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.15);
+}
+.cal-day.other-month .cal-day-num { color:rgba(255,255,255,0.15); }
+.cal-day.other-month { pointer-events:none; }
+.cal-day-num {
+  font-size:10px; color:rgba(255,255,255,0.6); line-height:1;
+  font-family:'Share Tech Mono',monospace;
+}
+.cal-day.today {
+  background:rgba(255,255,255,0.05); border-color:rgba(255,255,255,0.2);
+}
+.cal-day.today .cal-day-num {
+  color:#ffffff; font-weight:bold; text-shadow:0 0 8px rgba(255,255,255,0.5);
+}
+.cal-day.today::after {
+  content:''; position:absolute; bottom:3px; left:50%; transform:translateX(-50%);
+  width:4px; height:4px; border-radius:50%;
+  background:#ffffff; box-shadow:0 0 6px #ffffff;
+  animation:dotBlink 2s ease-in-out infinite;
+}
+.cal-day.selected {
+  background:rgba(255,255,255,0.1); border-color:rgba(255,255,255,0.35);
+}
+.cal-day.selected .cal-day-num { color:#ffffff; }
+
+/* Event dots on day cells */
+.cal-day-dots {
+  display:flex; gap:2px; margin-top:2px; flex-wrap:wrap; justify-content:center; max-width:22px;
+}
+.cal-dot {
+  width:3px; height:3px; border-radius:50%; flex-shrink:0;
+}
+.cal-dot.hi  { background:#ff9f1a; box-shadow:0 0 4px rgba(255,159,26,0.6); }
+.cal-dot.med { background:rgba(255,255,255,0.5); }
+.cal-dot.low { background:rgba(255,255,255,0.25); }
+
+/* Day events panel */
+.cal-events-panel {
+  margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,0.08);
+  min-height:60px;
+}
+.cal-events-date {
+  font-size:8px; letter-spacing:2.5px; text-transform:uppercase;
+  color:rgba(255,255,255,0.3); margin-bottom:6px;
+}
+.cal-events-list { display:flex; flex-direction:column; gap:4px; }
+.cal-event-item {
+  display:flex; align-items:center; gap:8px; padding:5px 8px;
+  background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.07);
+  border-radius:3px; cursor:pointer; transition:all 0.15s;
+  position:relative; overflow:hidden;
+}
+.cal-event-item::before {
+  content:''; position:absolute; left:0; top:0; bottom:0; width:2px;
+}
+.cal-event-item.hi::before  { background:#ff9f1a; }
+.cal-event-item.med::before { background:rgba(255,255,255,0.3); }
+.cal-event-item.low::before { background:rgba(255,255,255,0.12); }
+.cal-event-item:hover { background:rgba(255,255,255,0.05); border-color:rgba(255,255,255,0.18); }
+.cal-event-time {
+  font-size:9px; color:rgba(255,255,255,0.35); letter-spacing:1px; flex-shrink:0; min-width:38px;
+}
+.cal-event-title { font-size:10px; color:rgba(255,255,255,0.75); flex:1; }
+.cal-event-tag {
+  font-size:7px; letter-spacing:1px; padding:1px 5px; border-radius:2px;
+  background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1);
+  color:rgba(255,255,255,0.3); text-transform:uppercase; flex-shrink:0;
+}
+.cal-no-events {
+  font-size:9px; color:rgba(255,255,255,0.2); letter-spacing:1.5px;
+  text-transform:uppercase; text-align:center; padding:10px 0;
+}
+
+/* Quick add */
+.cal-add-row {
+  display:flex; gap:6px; margin-top:8px; padding-top:8px;
+  border-top:1px solid rgba(255,255,255,0.06);
+}
+.cal-add-input {
+  flex:1; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1);
+  border-radius:3px; padding:5px 8px; font-family:'Share Tech Mono',monospace;
+  font-size:9px; color:rgba(255,255,255,0.7); caret-color:#ffffff; outline:none;
+  transition:border-color 0.15s;
+}
+.cal-add-input:focus { border-color:rgba(255,255,255,0.3); }
+.cal-add-input::placeholder { color:rgba(255,255,255,0.2); }
+.cal-add-time {
+  width:52px; background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1);
+  border-radius:3px; padding:5px 6px; font-family:'Share Tech Mono',monospace;
+  font-size:9px; color:rgba(255,255,255,0.7); caret-color:#ffffff; outline:none;
+  transition:border-color 0.15s; text-align:center;
+}
+.cal-add-time:focus { border-color:rgba(255,255,255,0.3); }
+.cal-add-btn {
+  width:24px; height:24px; border:1px solid rgba(255,255,255,0.15); border-radius:3px;
+  background:rgba(255,255,255,0.04); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:14px; color:rgba(255,255,255,0.4); transition:all 0.15s; flex-shrink:0;
+}
+.cal-add-btn:hover { border-color:rgba(255,255,255,0.4); color:#ffffff; background:rgba(255,255,255,0.1); }
+
+/* ══════════════════════════════════════════
+   FILE UPLOAD WIDGET
+   ══════════════════════════════════════════ */
+#w-upload { bottom:12%; right:3%; width:290px; }
+.upload-body { padding:12px; position:relative; z-index:1; }
+
+/* Drop zone */
+.upload-zone {
+  border:1px dashed rgba(255,255,255,0.18); border-radius:4px;
+  padding:18px 12px; text-align:center; cursor:pointer;
+  transition:all 0.2s; position:relative; overflow:hidden;
+  background:rgba(255,255,255,0.02);
+}
+.upload-zone:hover, .upload-zone.dragover {
+  border-color:rgba(255,159,26,0.55);
+  background:rgba(255,159,26,0.04);
+  box-shadow:0 0 18px rgba(255,159,26,0.08), inset 0 0 12px rgba(255,159,26,0.04);
+}
+/* Scan line on dragover */
+.upload-zone.dragover::after {
+  content:''; position:absolute; left:0; right:0; height:1px;
+  background:linear-gradient(90deg, transparent, rgba(255,159,26,0.4), transparent);
+  animation:wScan 1.2s linear infinite; pointer-events:none;
+}
+.upload-zone-icon {
+  font-size:22px; margin-bottom:6px; filter:grayscale(1);
+  opacity:0.5; display:block;
+}
+.upload-zone-label {
+  font-size:9px; letter-spacing:2px; text-transform:uppercase;
+  color:rgba(255,255,255,0.4); display:block; margin-bottom:3px;
+}
+.upload-zone-sub {
+  font-size:8px; letter-spacing:1px; color:rgba(255,255,255,0.2);
+}
+.upload-zone.dragover .upload-zone-label { color:rgba(255,159,26,0.7); }
+#upload-file-input { display:none; }
+
+/* Supported types row */
+.upload-types {
+  display:flex; gap:4px; margin-top:8px; flex-wrap:wrap;
+}
+.upload-type-badge {
+  font-size:7px; letter-spacing:1px; padding:2px 5px; border-radius:2px; text-transform:uppercase;
+  background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1);
+  color:rgba(255,255,255,0.3);
+}
+
+/* File list */
+.upload-file-list { margin-top:10px; display:flex; flex-direction:column; gap:6px; }
+
+.upload-file-item {
+  background:rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.1);
+  border-radius:4px; padding:8px 10px; position:relative; overflow:hidden;
+}
+.upload-file-item::before {
+  content:''; position:absolute; left:0; top:0; bottom:0; width:2px;
+}
+.upload-file-item.type-pdf   ::before { background:#ff9f1a; }
+.upload-file-item.type-img   ::before { background:rgba(120,200,255,0.6); }
+.upload-file-item.type-text  ::before { background:rgba(255,255,255,0.3); }
+.upload-file-item.type-data  ::before { background:rgba(120,220,120,0.5); }
+.upload-file-item.type-other ::before { background:rgba(255,255,255,0.15); }
+
+.upload-file-top { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.upload-file-icon { font-size:16px; flex-shrink:0; filter:grayscale(1); }
+.upload-file-info { flex:1; min-width:0; }
+.upload-file-name {
+  font-size:10px; color:rgba(255,255,255,0.8); white-space:nowrap;
+  overflow:hidden; text-overflow:ellipsis; margin-bottom:2px;
+}
+.upload-file-meta { display:flex; align-items:center; gap:6px; }
+.upload-file-type {
+  font-size:7px; letter-spacing:1px; padding:1px 5px; border-radius:2px; text-transform:uppercase;
+  background:rgba(255,255,255,0.05); border:1px solid rgba(255,255,255,0.12);
+  color:rgba(255,255,255,0.45); flex-shrink:0;
+}
+.upload-file-size { font-size:8px; color:rgba(255,255,255,0.25); letter-spacing:1px; }
+
+/* Progress bar */
+.upload-progress-wrap { margin-bottom:6px; }
+.upload-progress-row { display:flex; justify-content:space-between; margin-bottom:3px; }
+.upload-progress-label { font-size:7px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,0.25); }
+.upload-progress-pct { font-size:7px; color:rgba(255,255,255,0.4); }
+.upload-progress-track { height:2px; background:rgba(255,255,255,0.07); border-radius:1px; }
+.upload-progress-fill {
+  height:100%; border-radius:1px; width:0%;
+  background:linear-gradient(90deg, rgba(255,255,255,0.3), #ffffff);
+  transition:width 0.1s linear;
+}
+
+/* Status badge */
+.upload-file-status {
+  display:flex; align-items:center; gap:5px;
+  font-size:8px; letter-spacing:1.5px; text-transform:uppercase;
+}
+.upload-status-dot {
+  width:4px; height:4px; border-radius:50%; flex-shrink:0;
+}
+.upload-file-item.loading .upload-status-dot { background:#ff9f1a; animation:dotBlink 1s ease-in-out infinite; }
+.upload-file-item.ready   .upload-status-dot { background:rgba(120,220,120,0.9); box-shadow:0 0 6px rgba(120,220,120,0.5); }
+.upload-file-item.loading .upload-file-status-text { color:rgba(255,159,26,0.6); }
+.upload-file-item.ready   .upload-file-status-text { color:rgba(120,220,120,0.7); }
+
+/* Remove button */
+.upload-file-remove {
+  width:16px; height:16px; border:1px solid rgba(255,255,255,0.12); border-radius:3px;
+  background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:8px; color:rgba(255,255,255,0.3); transition:all 0.15s; flex-shrink:0;
+}
+.upload-file-remove:hover { background:rgba(255,50,50,0.15); border-color:rgba(255,60,60,0.4); color:#ff5555; }
+
+/* Chat attachment indicator */
+.chat-attachment {
+  display:flex; align-items:center; gap:6px;
+  padding:4px 8px; margin:4px 10px;
+  background:rgba(255,159,26,0.06); border:1px solid rgba(255,159,26,0.2);
+  border-radius:3px; font-size:8px; letter-spacing:1.5px; text-transform:uppercase;
+  color:rgba(255,159,26,0.6);
+}
+.chat-attachment-dot { width:4px; height:4px; border-radius:50%; background:#ff9f1a; box-shadow:0 0 5px rgba(255,159,26,0.5); animation:dotBlink 2s ease-in-out infinite; flex-shrink:0; }
+.chat-attachment-name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chat-attachment-clear { cursor:pointer; opacity:0.5; transition:opacity 0.15s; }
+.chat-attachment-clear:hover { opacity:1; }
+
+/* ══════════════════════════════════════════
+   CODE PANEL WIDGET
+   ══════════════════════════════════════════ */
+#w-code {
+  position:fixed; inset:0; z-index:10; display:none;
+  background:rgba(0,0,0,0.95);
+  animation:fullscreenFadeIn .7s cubic-bezier(.22,1,.36,1) both;
+  flex-direction:column;
+}
+#w-code.visible { display:flex; }
+#w-code.closing { animation:fullscreenFadeOut .5s cubic-bezier(.55,0,1,0.45) both; }
+
+/* Code top HUD */
+.code-hud {
+  position:absolute; top:clamp(20px,4vw,35px); left:clamp(20px,4vw,35px);
+  z-index:1000; display:flex; align-items:center; gap:14px; padding:8px 16px;
+  background:rgba(5,5,12,0.8); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,0.15); border-radius:4px;
+  box-shadow:0 4px 24px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.code-hud-dot { width:5px; height:5px; border-radius:50%; background:#ffffff; box-shadow:0 0 8px #ffffff; animation:dotBlink 2s ease-in-out infinite; }
+.code-hud-title { font-size:9px; letter-spacing:3.5px; text-transform:uppercase; color:rgba(255,255,255,0.85); text-shadow:0 0 10px rgba(255,255,255,0.2); }
+.code-hud-div { width:1px; height:14px; background:rgba(255,255,255,0.12); }
+.code-hud-stat { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,0.3); }
+.code-hud-stat span { color:rgba(255,255,255,0.7); }
+
+/* Code top-right controls */
+.code-controls {
+  position:absolute; top:clamp(20px,4vw,35px); right:clamp(20px,4vw,35px);
+  z-index:1000; display:flex; align-items:center; gap:8px; padding:8px 14px;
+  background:rgba(5,5,12,0.8); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px);
+  border:1px solid rgba(255,255,255,0.15); border-radius:4px;
+  box-shadow:0 4px 24px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.06);
+}
+.code-ctrl-btn {
+  font-size:9px; letter-spacing:2px; text-transform:uppercase;
+  color:rgba(255,255,255,0.45); cursor:pointer;
+  border:1px solid rgba(255,255,255,0.12); border-radius:3px;
+  padding:3px 10px; background:rgba(255,255,255,0.03); transition:all 0.15s;
+}
+.code-ctrl-btn:hover { border-color:rgba(255,255,255,0.4); color:#ffffff; background:rgba(255,255,255,0.08); }
+.code-ctrl-btn.ask {
+  border-color:rgba(255,159,26,0.35); color:rgba(255,159,26,0.7);
+  background:rgba(255,159,26,0.06);
+}
+.code-ctrl-btn.ask:hover { border-color:rgba(255,159,26,0.7); color:#ff9f1a; background:rgba(255,159,26,0.12); box-shadow:0 0 10px rgba(255,159,26,0.15); }
+.code-close-btn {
+  width:24px; height:24px; border:1px solid rgba(255,255,255,0.2); border-radius:3px;
+  background:rgba(0,0,0,0.3); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:12px; color:rgba(255,255,255,0.5); transition:all 0.15s;
+}
+.code-close-btn:hover { background:rgba(255,50,50,0.15); border-color:rgba(255,60,60,0.4); color:#ff5555; }
+
+/* Main code layout */
+.code-main {
+  position:absolute;
+  top:calc(clamp(20px,4vw,35px) + 46px);
+  left:clamp(20px,4vw,35px);
+  right:clamp(20px,4vw,35px);
+  bottom:clamp(20px,4vw,35px);
+  display:flex; flex-direction:column;
+  background:rgba(6,6,10,0.7);
+  border:1px solid rgba(255,255,255,0.1); border-radius:4px;
+  overflow:hidden;
+  box-shadow:0 8px 32px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.04);
+}
+
+/* Tab bar */
+.code-tab-bar {
+  display:flex; align-items:stretch; gap:0;
+  background:rgba(0,0,0,0.4); border-bottom:1px solid rgba(255,255,255,0.1);
+  overflow-x:auto; flex-shrink:0; min-height:36px;
+  scrollbar-width:none;
+}
+.code-tab-bar::-webkit-scrollbar { display:none; }
+
+.code-tab {
+  display:flex; align-items:center; gap:7px;
+  padding:0 14px; min-width:120px; max-width:180px;
+  border-right:1px solid rgba(255,255,255,0.07);
+  cursor:pointer; transition:all 0.15s; position:relative;
+  font-size:10px; color:rgba(255,255,255,0.35); letter-spacing:0.5px;
+  background:transparent; flex-shrink:0; white-space:nowrap;
+}
+.code-tab:hover { background:rgba(255,255,255,0.04); color:rgba(255,255,255,0.6); }
+.code-tab.active {
+  background:rgba(255,255,255,0.07); color:rgba(255,255,255,0.9);
+  border-bottom:2px solid rgba(255,255,255,0.6);
+}
+.code-tab.active::after {
+  content:''; position:absolute; bottom:-1px; left:0; right:0; height:1px;
+  background:rgba(255,255,255,0.5);
+}
+.code-tab-lang {
+  font-size:7px; letter-spacing:1px; padding:1px 5px; border-radius:2px; text-transform:uppercase;
+  background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.12);
+  color:rgba(255,255,255,0.4); flex-shrink:0;
+}
+.code-tab.active .code-tab-lang { background:rgba(255,255,255,0.1); color:rgba(255,255,255,0.6); }
+.code-tab-close {
+  width:14px; height:14px; border-radius:2px; display:flex; align-items:center;
+  justify-content:center; font-size:9px; color:rgba(255,255,255,0.25);
+  transition:all 0.15s; margin-left:auto; flex-shrink:0;
+}
+.code-tab-close:hover { background:rgba(255,50,50,0.2); color:#ff5555; }
+.code-tab-add {
+  display:flex; align-items:center; justify-content:center;
+  width:36px; cursor:pointer; font-size:16px; color:rgba(255,255,255,0.25);
+  transition:all 0.15s; flex-shrink:0;
+}
+.code-tab-add:hover { color:rgba(255,255,255,0.7); background:rgba(255,255,255,0.04); }
+
+/* Editor area */
+.code-editors { flex:1; position:relative; overflow:hidden; }
+.code-editor-instance {
+  position:absolute; inset:0; display:none;
+}
+.code-editor-instance.active { display:block; }
+
+/* CodeMirror overrides to match theme */
+.CodeMirror {
+  height:100% !important;
+  font-family:'Share Tech Mono', monospace !important;
+  font-size:13px !important;
+  line-height:1.6 !important;
+  background:transparent !important;
+}
+.CodeMirror-scroll { background:transparent !important; }
+.CodeMirror-gutters {
+  background:rgba(0,0,0,0.3) !important;
+  border-right:1px solid rgba(255,255,255,0.06) !important;
+}
+.CodeMirror-linenumber { color:rgba(255,255,255,0.2) !important; font-size:11px; }
+.CodeMirror-selected { background:rgba(255,255,255,0.1) !important; }
+.CodeMirror-activeline-background { background:rgba(255,255,255,0.03) !important; }
+.CodeMirror-cursor { border-left:2px solid rgba(255,255,255,0.8) !important; }
+
+/* Terminal strip at bottom */
+.code-terminal {
+  height:140px; flex-shrink:0;
+  border-top:1px solid rgba(255,255,255,0.08);
+  background:rgba(0,0,0,0.5);
+  display:flex; flex-direction:column;
+}
+.code-terminal-header {
+  display:flex; align-items:center; gap:8px; padding:5px 12px;
+  border-bottom:1px solid rgba(255,255,255,0.06);
+  background:rgba(255,255,255,0.02); flex-shrink:0;
+}
+.code-terminal-dot { width:4px; height:4px; border-radius:50%; background:#ff9f1a; box-shadow:0 0 5px rgba(255,159,26,0.5); animation:dotBlink 2s ease-in-out infinite; }
+.code-terminal-label { font-size:8px; letter-spacing:2.5px; text-transform:uppercase; color:rgba(255,255,255,0.3); }
+.code-terminal-clear { font-size:8px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,255,255,0.2); cursor:pointer; margin-left:auto; padding:1px 6px; border:1px solid rgba(255,255,255,0.1); border-radius:2px; transition:all 0.15s; }
+.code-terminal-clear:hover { color:rgba(255,255,255,0.5); border-color:rgba(255,255,255,0.25); }
+.code-terminal-output {
+  flex:1; overflow-y:auto; padding:8px 12px;
+  display:flex; flex-direction:column; gap:3px;
+  scrollbar-width:thin; scrollbar-color:rgba(255,255,255,0.08) transparent;
+}
+.code-terminal-output::-webkit-scrollbar { width:3px; }
+.code-terminal-output::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.1); border-radius:2px; }
+.code-term-line { font-size:11px; line-height:1.5; font-family:'Share Tech Mono',monospace; }
+.code-term-line.grace  { color:#ff9f1a; }
+.code-term-line.grace::before  { content:'G › '; color:rgba(255,159,26,0.5); }
+.code-term-line.info   { color:rgba(255,255,255,0.5); }
+.code-term-line.info::before   { content:'› '; color:rgba(255,255,255,0.2); }
+.code-term-line.error  { color:rgba(255,80,80,0.8); }
+.code-term-line.error::before  { content:'✗ '; }
+.code-term-line.success{ color:rgba(120,220,120,0.8); }
+.code-term-line.success::before{ content:'✓ '; }
+.code-term-line.sys    { color:rgba(255,255,255,0.2); font-size:9px; letter-spacing:1px; border-top:1px solid rgba(255,255,255,0.05); padding-top:3px; margin-top:2px; }
+
+/* Ask GRACE input in terminal */
+.code-ask-row {
+  display:flex; align-items:center; gap:8px; padding:6px 10px;
+  border-top:1px solid rgba(255,255,255,0.06);
+  background:rgba(0,0,0,0.3); flex-shrink:0;
+}
+.code-ask-prompt { font-size:11px; color:rgba(255,159,26,0.5); flex-shrink:0; }
+.code-ask-input {
+  flex:1; background:transparent; border:none; outline:none;
+  font-family:'Share Tech Mono',monospace; font-size:11px;
+  color:rgba(255,255,255,0.8); caret-color:#ff9f1a;
+}
+.code-ask-input::placeholder { color:rgba(255,255,255,0.2); }
+.code-ask-send {
+  font-size:8px; letter-spacing:1.5px; text-transform:uppercase;
+  color:rgba(255,159,26,0.5); border:1px solid rgba(255,159,26,0.2);
+  padding:2px 8px; border-radius:2px; cursor:pointer; transition:all 0.15s;
+}
+.code-ask-send:hover { border-color:rgba(255,159,26,0.5); color:#ff9f1a; }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<div class="border-frame"></div>
+<div class="status-txt" id="statusTxt">System online · Radar Array Active</div>
+
+<!-- ══ ORB ══ -->
+<div class="stage">
+  <div class="orb-wrap">
+    <div class="orb-glow"></div>
+    <svg class="orb-svg" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="rg" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%"  stop-color="#ffffff" stop-opacity="0"/>
+          <stop offset="25%" stop-color="#ffffff" stop-opacity=".5"/>
+          <stop offset="55%" stop-color="#ffffff" stop-opacity=".8"/>
+          <stop offset="80%" stop-color="#888888" stop-opacity=".4"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="rb" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%"  stop-color="#ffffff" stop-opacity="0"/>
+          <stop offset="40%" stop-color="#ffffff" stop-opacity=".9"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </linearGradient>
+        <filter id="fg"><feGaussianBlur stdDeviation="3"/></filter>
+      </defs>
+      <circle cx="100" cy="100" r="72" fill="none" stroke="url(#rg)" stroke-width="12" opacity=".1" filter="url(#fg)"/>
+      <circle class="rm" cx="100" cy="100" r="72" stroke="url(#rg)" stroke-width="3"/>
+      <circle class="rs" cx="100" cy="100" r="70.5" stroke="url(#rb)" stroke-width="1"/>
+      <path class="aw"  stroke-width="2"   d="M100,172 A72,72 0 0,1 31,136"/>
+      <path class="aw2" stroke-width="1.2" d="M152,47 A72,72 0 0,1 172,100"/>
+      <g id="ticks" opacity=".25"></g>
+    </svg>
+    <div class="orb-core"></div>
+    <div class="orb-label">JARVIS</div>
+  </div>
+</div>
+
+<!-- ══ MAP WIDGET ══ -->
+<div id="w-map">
+  <div class="map-header">
+    <div class="map-header-dot"></div>
+    <div class="map-header-label">Tactical System Grid</div>
+    <div class="map-coords" id="mapCoords">0.0000° N, 0.0000° E</div>
+  </div>
+  <div class="map-footer">
+    <div class="map-stat">LYR: <span id="layerLabel">Dark</span></div>
+    <div class="footer-div"></div>
+    <div class="map-stat">TRAF: <span id="trafficLabel" style="color:rgba(200,225,255,0.4)">OFF</span></div>
+    <div class="footer-div"></div>
+    <div class="zoom-btn" onclick="mapRotateLeft()"  title="Rotate Left">↺</div>
+    <div class="zoom-btn" onclick="mapRotateRight()" title="Rotate Right">↻</div>
+    <div class="zoom-btn" onclick="mapResetBearing()" title="Reset North">⊕</div>
+    <div class="zoom-btn" id="btnTraffic" onclick="toggleTraffic()" title="Toggle Traffic">🚦</div>
+    <div class="footer-div"></div>
+    <div class="map-search">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="mapSearchIn" placeholder="SEARCH CORE COORDS..." onkeydown="searchLocation(event)">
+    </div>
+    <div class="footer-div"></div>
+    <div class="map-zoom-btns">
+      <div class="zoom-btn" onclick="mapZoomIn()">+</div>
+      <div class="zoom-btn" onclick="mapZoomOut()">-</div>
+      <div class="zoom-btn" id="btnGoMe" onclick="goToMe()">⌖</div>
+    </div>
+    <div class="footer-div"></div>
+    <div class="map-close" onclick="closeWidget('w-map')">×</div>
+  </div>
+  <div id="leaflet-map"></div>
+</div>
+
+<!-- ══ KANBAN BOARD ══ -->
+<div id="w-kanban">
+  <div class="kanban-hud">
+    <div class="kanban-hud-dot"></div>
+    <div class="kanban-hud-title">Mission Board</div>
+    <div class="kanban-div"></div>
+    <div class="kanban-hud-stats">
+      <div class="kanban-stat">TOTAL: <span id="kb-total">0</span></div>
+      <div class="kanban-div"></div>
+      <div class="kanban-stat">ACTIVE: <span id="kb-active">0</span></div>
+      <div class="kanban-div"></div>
+      <div class="kanban-stat">DONE: <span id="kb-done">0</span></div>
+      <div class="kanban-div"></div>
+      <div class="kanban-stat">HIGH: <span id="kb-high">0</span></div>
+    </div>
+  </div>
+  <div class="kanban-controls">
+    <div class="kanban-add-btn" onclick="openNewTaskModal()">[ + NEW TASK ]</div>
+    <div class="footer-div"></div>
+    <div class="kanban-close-btn" onclick="closeWidget('w-kanban')">×</div>
+  </div>
+  <div class="kanban-board">
+    <div class="kanban-col col-todo" id="col-todo" ondragover="onDragOver(event)" ondrop="onDrop(event,'todo')" ondragleave="onDragLeave(event)">
+      <div class="kanban-col-header">
+        <div class="kanban-col-dot"></div>
+        <div class="kanban-col-title">To Do</div>
+        <div class="kanban-col-count" id="count-todo">0</div>
+      </div>
+      <div class="kanban-cards" id="cards-todo"></div>
+      <div class="kanban-col-add" onclick="openNewTaskModal('todo')">+ Add Card</div>
+    </div>
+    <div class="kanban-col col-inprog" id="col-inprog" ondragover="onDragOver(event)" ondrop="onDrop(event,'inprog')" ondragleave="onDragLeave(event)">
+      <div class="kanban-col-header">
+        <div class="kanban-col-dot"></div>
+        <div class="kanban-col-title">In Progress</div>
+        <div class="kanban-col-count" id="count-inprog">0</div>
+      </div>
+      <div class="kanban-cards" id="cards-inprog"></div>
+      <div class="kanban-col-add" onclick="openNewTaskModal('inprog')">+ Add Card</div>
+    </div>
+    <div class="kanban-col col-done" id="col-done" ondragover="onDragOver(event)" ondrop="onDrop(event,'done')" ondragleave="onDragLeave(event)">
+      <div class="kanban-col-header">
+        <div class="kanban-col-dot"></div>
+        <div class="kanban-col-title">Done</div>
+        <div class="kanban-col-count" id="count-done">0</div>
+      </div>
+      <div class="kanban-cards" id="cards-done"></div>
+      <div class="kanban-col-add" onclick="openNewTaskModal('done')">+ Add Card</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DETAIL BACKDROP (sits under detail widget) ══ -->
+<div id="detail-backdrop"></div>
+
+<!-- ══ TASK DETAIL WIDGET ══ -->
+<div class="widget" id="w-task-detail">
+  <div class="w-scan"></div>
+  <div class="w-header" onmousedown="dragStart(event,'w-task-detail')">
+    <div class="w-header-dot"></div>
+    <div class="w-header-label" id="detail-header-label">Task_Detail</div>
+    <div class="w-close" onclick="closeWidget('w-task-detail')">✕</div>
+  </div>
+  <div class="detail-body">
+    <div class="detail-title" id="detail-title">—</div>
+    <div class="detail-meta-row">
+      <div class="detail-priority hi" id="detail-priority">High</div>
+      <div class="detail-tag" id="detail-tag">—</div>
+      <div class="detail-due" id="detail-due">—</div>
+    </div>
+    <div class="detail-desc" id="detail-desc">No description provided.</div>
+    <div class="detail-section-label">Checklist</div>
+    <div class="detail-checklist" id="detail-checklist"></div>
+    <div class="detail-prog-wrap">
+      <div class="detail-prog-row">
+        <div class="detail-prog-label">Progress</div>
+        <div class="detail-prog-pct" id="detail-prog-pct">0%</div>
+      </div>
+      <div class="detail-prog-track">
+        <div class="detail-prog-fill" id="detail-prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="detail-section-label">Activity Log</div>
+    <div class="detail-log" id="detail-log"></div>
+  </div>
+</div>
+
+<!-- ══ MUSIC WIDGET ══ -->
+<div class="widget from-right" id="w-music">
+  <div class="w-scan"></div>
+  <div class="w-header" onmousedown="dragStart(event,'w-music')">
+    <div class="w-header-dot"></div>
+    <div class="w-header-label">Spotify_002</div>
+    <div class="w-close" onclick="closeWidget('w-music')">✕</div>
+  </div>
+  <div class="music-body">
+    <div class="album-art"><div class="album-art-inner">🎵</div></div>
+    <div class="music-info">
+      <div class="track-title">Still Into You</div>
+      <div class="track-artist">Paramore</div>
+      <div class="progress-wrap">
+        <span class="progress-time">2:04</span>
+        <div class="progress-bar" id="progBar" onclick="scrub(event)">
+          <div class="progress-fill" id="progFill"></div>
+        </div>
+        <span class="progress-time">3:36</span>
+      </div>
+      <div class="music-controls">
+        <div class="ctrl-btn" onclick="prevTrack()">⏮</div>
+        <div class="ctrl-btn play" id="playBtn" onclick="togglePlay()">▶</div>
+        <div class="ctrl-btn" onclick="nextTrack()">⏭</div>
+        <div class="ctrl-btn" id="shuffleBtn" onclick="toggleShuffle()">⇄</div>
+        <div class="idle-badge" id="playStatus">IDLE</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CHAT WIDGET ══ -->
+<div class="widget" id="w-chat">
+  <div class="w-scan"></div>
+  <div class="w-header" onmousedown="dragStart(event,'w-chat')">
+    <div class="w-header-dot"></div>
+    <div class="w-header-label">Jarvis_Sir_Protocol</div>
+    <div class="w-close" onclick="closeWidget('w-chat')">✕</div>
+  </div>
+  <div class="chat-body" id="chatBody">
+    <div class="chat-line sys">── session start ──</div>
+    <div class="chat-line user">Close the Spotify widget and show the chat widget.</div>
+    <div class="chat-line jarvis">Closing the music widget.</div>
+    <div class="chat-line jarvis">Opening the chat.</div>
+    <div class="chat-line user">Can you still hear me mate?</div>
+    <div class="chat-line jarvis">I can still hear you loud and clear, Sir. Standing by.</div>
+    <div class="chat-line user">Hey man, can you open the chat widget and also the Spotify widget?</div>
+    <div class="chat-line jarvis">Opening the chat.</div>
+    <div class="chat-line jarvis">Opening the music widget.</div>
+  </div>
+  <div id="chat-attachment-bar" style="display:none">
+    <div class="chat-attachment">
+      <div class="chat-attachment-dot"></div>
+      <div class="chat-attachment-name" id="chat-attachment-name">—</div>
+      <div class="chat-attachment-clear" onclick="uploadClearFile()" title="Detach file">✕</div>
+    </div>
+  </div>
+  <div class="chat-input-wrap">
+    <div class="img-btn">[+ img]</div>
+    <span style="font-size:11px;color:rgba(255,255,255,0.4);flex-shrink:0">›</span>
+    <input class="chat-input" id="chatIn" placeholder="enter message..." onkeydown="sendMsg(event)"/>
+    <div class="chat-send" onclick="sendFromBtn()">[send ↵]</div>
+  </div>
+</div>
+
+<!-- ══ SYSTEM STATS WIDGET ══ -->
+<div class="widget from-right" id="w-sys">
+  <div class="w-scan"></div>
+  <div class="w-header" onmousedown="dragStart(event,'w-sys')">
+    <div class="w-header-dot"></div>
+    <div class="w-header-label">Sys_Monitor_001</div>
+    <div class="w-close" onclick="closeWidget('w-sys')">✕</div>
+  </div>
+  <div class="sys-body">
+    <div>
+      <div class="sys-row"><span class="sys-label">CPU Usage</span><span class="sys-val" id="cpuVal">8%</span></div>
+      <div class="bar-track"><div class="bar-fill" id="cpuBar" style="width:8%"></div></div>
+    </div>
+    <div>
+      <div class="sys-row"><span class="sys-label">RAM Usage</span><span class="sys-val" id="ramVal">44%</span></div>
+      <div class="bar-track"><div class="bar-fill" id="ramBar" style="width:44%"></div></div>
+    </div>
+    <div>
+      <div class="sys-row"><span class="sys-label">Disk Usage</span><span class="sys-val warn" id="diskVal">92%</span></div>
+      <div class="bar-track"><div class="bar-fill warn" id="diskBar" style="width:92%"></div></div>
+    </div>
+    <div class="sys-grid">
+      <div class="sys-chip"><span class="sys-chip-val" id="coreTemp">61°C</span><span class="sys-chip-lbl">CPU Temp</span></div>
+      <div class="sys-chip"><span class="sys-chip-val" id="uptime">00:07:19</span><span class="sys-chip-lbl">Uptime</span></div>
+      <div class="sys-chip"><span class="sys-chip-val" id="processes">142</span><span class="sys-chip-lbl">Processes</span></div>
+    </div>
+    <div class="sys-status"><div class="status-led"></div>All systems nominal · Load: moderate</div>
+  </div>
+</div>
+
+<!-- ══ WEATHER WIDGET ══ -->
+<div class="widget" id="w-weather">
+  <div class="w-scan"></div>
+  <div class="w-header" onmousedown="dragStart(event,'w-weather')">
+    <div class="w-header-dot"></div>
+    <div class="w-header-label">Weather_003</div>
+    <div class="w-close" onclick="closeWidget('w-weather')">✕</div>
+  </div>
+  <div class="weather-body">
+    <div class="weather-main">
+      <div>
+        <div class="weather-temp">25<sup>°C</sup></div>
+        <div class="weather-loc">Quezon City, PH</div>
+      </div>
+      <div class="weather-right">
+        <div class="weather-icon">⛅</div>
+        <div class="weather-desc">Overcast</div>
+      </div>
+    </div>
+    <div class="weather-divider"></div>
+    <div class="weather-grid">
+      <div class="w-stat"><span class="w-stat-val">94%</span><span class="w-stat-lbl">Humidity</span></div>
+      <div class="w-stat"><span class="w-stat-val">5.8</span><span class="w-stat-lbl">Wind m/s</span></div>
+      <div class="w-stat"><span class="w-stat-val">26°</span><span class="w-stat-lbl">Feels like</span></div>
+    </div>
+    <div class="weather-forecast">
+      <div class="fc-day"><div class="fc-day-name">MON</div><div class="fc-icon">🌤️</div><div class="fc-temp">27°</div></div>
+      <div class="fc-day"><div class="fc-day-name">TUE</div><div class="fc-icon">🌧️</div><div class="fc-temp">23°</div></div>
+      <div class="fc-day"><div class="fc-day-name">WED</div><div class="fc-icon">⛅</div><div class="fc-temp">25°</div></div>
+      <div class="fc-day"><div class="fc-day-name">THU</div><div class="fc-icon">☀️</div><div class="fc-temp">29°</div></div>
+      <div class="fc-day"><div class="fc-day-name">FRI</div><div class="fc-icon">🌦️</div><div class="fc-temp">24°</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ NEW TASK MODAL ══ -->
+<div class="kanban-modal-backdrop" id="newTaskModal">
+  <div class="kanban-modal">
+    <div class="modal-title">── New Mission Task ──</div>
+    <div class="modal-field">
+      <label class="modal-label">Task Title</label>
+      <input class="modal-input" id="modal-title" placeholder="Enter task name...">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Description</label>
+      <input class="modal-input" id="modal-desc" placeholder="Brief description...">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Priority</label>
+      <select class="modal-select" id="modal-priority">
+        <option value="high">High</option>
+        <option value="med" selected>Medium</option>
+        <option value="low">Low</option>
+      </select>
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Tag</label>
+      <input class="modal-input" id="modal-tag" placeholder="e.g. DEV, DESIGN, OPS...">
+    </div>
+    <div class="modal-field">
+      <label class="modal-label">Column</label>
+      <select class="modal-select" id="modal-col">
+        <option value="todo">To Do</option>
+        <option value="inprog">In Progress</option>
+        <option value="done">Done</option>
+      </select>
+    </div>
+    <div class="modal-btns">
+      <div class="modal-btn" onclick="closeNewTaskModal()">Cancel</div>
+      <div class="modal-btn primary" onclick="submitNewTask()">[ Create Task ]</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ CODE PANEL ══ -->
+<div id="w-code">
+  <!-- Top HUD -->
+  <div class="code-hud">
+    <div class="code-hud-dot"></div>
+    <div class="code-hud-title">Code_Panel</div>
+    <div class="code-hud-div"></div>
+    <div class="code-hud-stat">LANG: <span id="code-hud-lang">—</span></div>
+    <div class="code-hud-div"></div>
+    <div class="code-hud-stat">LINE: <span id="code-hud-line">1</span></div>
+    <div class="code-hud-div"></div>
+    <div class="code-hud-stat">COL: <span id="code-hud-col">1</span></div>
+    <div class="code-hud-div"></div>
+    <div class="code-hud-stat">TABS: <span id="code-hud-tabs">0</span></div>
+  </div>
+  <!-- Top-right controls -->
+  <div class="code-controls">
+    <div class="code-ctrl-btn" onclick="codeNewTab()">[ + New Tab ]</div>
+    <div class="code-hud-div"></div>
+    <div class="code-ctrl-btn" onclick="codeCopyActive()">[ Copy ]</div>
+    <div class="code-ctrl-btn" onclick="codeFormatActive()">[ Format ]</div>
+    <div class="code-ctrl-btn ask" onclick="codeAskGrace()">[ Ask GRACE ]</div>
+    <div class="code-hud-div"></div>
+    <div class="code-close-btn" onclick="closeWidget('w-code')">×</div>
+  </div>
+  <!-- Main editor area -->
+  <div class="code-main">
+    <!-- Tab bar -->
+    <div class="code-tab-bar" id="code-tab-bar">
+      <div class="code-tab-add" onclick="codeNewTab()" title="New tab">+</div>
+    </div>
+    <!-- Editor instances -->
+    <div class="code-editors" id="code-editors"></div>
+    <!-- Terminal strip -->
+    <div class="code-terminal">
+      <div class="code-terminal-header">
+        <div class="code-terminal-dot"></div>
+        <div class="code-terminal-label">Grace Terminal</div>
+        <div class="code-terminal-clear" onclick="codeClearTerminal()">Clear</div>
+      </div>
+      <div class="code-terminal-output" id="code-terminal-output">
+        <div class="code-term-line sys">── terminal ready · awaiting input ──</div>
+      </div>
+      <div class="code-ask-row">
+        <span class="code-ask-prompt">G›</span>
+        <input class="code-ask-input" id="code-ask-input" placeholder="Ask GRACE about your code..." onkeydown="codeAskKeydown(event)">
+        <div class="code-ask-send" onclick="codeAskGrace()">Send ↵</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ FILE UPLOAD WIDGET ══ -->
+<div class="widget from-right" id="w-upload">
+  <div class="w-scan"></div>
+  <div class="w-header" onmousedown="dragStart(event,'w-upload')">
+    <div class="w-header-dot"></div>
+    <div class="w-header-label">File_Upload_006</div>
+    <div class="w-close" onclick="closeWidget('w-upload')">✕</div>
+  </div>
+  <div class="upload-body">
+    <!-- Drop zone -->
+    <div class="upload-zone" id="upload-zone"
+      onclick="document.getElementById('upload-file-input').click()"
+      ondragover="uploadDragOver(event)"
+      ondragleave="uploadDragLeave(event)"
+      ondrop="uploadDrop(event)">
+      <span class="upload-zone-icon">⬆</span>
+      <span class="upload-zone-label">Drop file or click to browse</span>
+      <span class="upload-zone-sub">One file at a time</span>
+    </div>
+    <input type="file" id="upload-file-input" onchange="uploadFileSelected(event)">
+    <!-- Supported types -->
+    <div class="upload-types">
+      <div class="upload-type-badge">PDF</div>
+      <div class="upload-type-badge">TXT</div>
+      <div class="upload-type-badge">CSV</div>
+      <div class="upload-type-badge">JSON</div>
+      <div class="upload-type-badge">PNG</div>
+      <div class="upload-type-badge">JPG</div>
+      <div class="upload-type-badge">MD</div>
+    </div>
+    <!-- File list -->
+    <div class="upload-file-list" id="upload-file-list"></div>
+  </div>
+</div>
+
+<!-- ══ CALENDAR WIDGET ══ -->
+<div class="widget" id="w-calendar">
+  <div class="w-scan"></div>
+  <div class="w-header" onmousedown="dragStart(event,'w-calendar')">
+    <div class="w-header-dot"></div>
+    <div class="w-header-label">Chrono_005</div>
+    <div class="w-close" onclick="closeWidget('w-calendar')">✕</div>
+  </div>
+  <div class="cal-body">
+    <!-- Live clock -->
+    <div class="cal-clock-row">
+      <div>
+        <span class="cal-clock" id="cal-hhmm">00:00</span><span class="cal-clock-secs" id="cal-ss">:00</span>
+      </div>
+      <div class="cal-date-label" id="cal-date-label">—</div>
+    </div>
+    <!-- Month nav -->
+    <div class="cal-nav">
+      <div class="cal-nav-btn" onclick="calPrevMonth()">‹</div>
+      <div class="cal-month-label" id="cal-month-label">— ————</div>
+      <div class="cal-nav-btn" onclick="calNextMonth()">›</div>
+    </div>
+    <!-- Day-of-week headers -->
+    <div class="cal-dow-row">
+      <div class="cal-dow">SUN</div><div class="cal-dow">MON</div><div class="cal-dow">TUE</div>
+      <div class="cal-dow">WED</div><div class="cal-dow">THU</div><div class="cal-dow">FRI</div>
+      <div class="cal-dow">SAT</div>
+    </div>
+    <!-- Day grid -->
+    <div class="cal-grid" id="cal-grid"></div>
+    <!-- Selected day events panel -->
+    <div class="cal-events-panel">
+      <div class="cal-events-date" id="cal-events-date">SELECT A DATE</div>
+      <div class="cal-events-list" id="cal-events-list">
+        <div class="cal-no-events">No date selected</div>
+      </div>
+    </div>
+    <!-- Quick add -->
+    <div class="cal-add-row">
+      <input class="cal-add-input" id="cal-add-title" placeholder="Add event for selected date..." onkeydown="calAddEvent(event)">
+      <input class="cal-add-time"  id="cal-add-time"  placeholder="09:00" onkeydown="calAddEvent(event)">
+      <div class="cal-add-btn" onclick="calAddEventBtn()">+</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ ICON BAR ══ -->
+<div class="icon-bar">
+  <div class="icon-btn" onclick="toggleWidget('w-sys')" id="btn-sys">
+    <div class="tooltip">System</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round">
+      <rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>
+    </svg>
+  </div>
+  <div class="icon-btn" onclick="toggleWidget('w-chat')" id="btn-chat">
+    <div class="tooltip">Chat</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round">
+      <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+    </svg>
+  </div>
+  <div class="icon-btn" onclick="toggleWidget('w-music')" id="btn-music">
+    <div class="tooltip">Music</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round">
+      <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+    </svg>
+  </div>
+  <div class="icon-btn" onclick="toggleWidget('w-weather')" id="btn-weather">
+    <div class="tooltip">Weather</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round">
+      <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+    </svg>
+  </div>
+  <div class="icon-btn" onclick="toggleWidget('w-kanban')" id="btn-kanban">
+    <div class="tooltip">Mission Board</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round">
+      <rect x="3" y="3" width="5" height="18" rx="1"/>
+      <rect x="10" y="3" width="5" height="12" rx="1"/>
+      <rect x="17" y="3" width="5" height="15" rx="1"/>
+    </svg>
+  </div>
+  <div class="icon-btn" onclick="toggleWidget('w-code')" id="btn-code">
+    <div class="tooltip">Code Panel</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round">
+      <polyline points="16 18 22 12 16 6"/>
+      <polyline points="8 6 2 12 8 18"/>
+    </svg>
+  </div>
+  <div class="icon-btn" onclick="toggleWidget('w-upload')" id="btn-upload">
+    <div class="tooltip">File Upload</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/>
+      <line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+  </div>
+  <div class="icon-btn" onclick="toggleWidget('w-calendar')" id="btn-calendar">
+    <div class="tooltip">Calendar</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round">
+      <rect x="3" y="4" width="18" height="18" rx="2"/>
+      <path d="M16 2v4M8 2v4M3 10h18"/>
+      <rect x="7" y="14" width="3" height="3" rx="0.5"/>
+    </svg>
+  </div>
+  <div class="icon-btn" onclick="toggleWidget('w-map')" id="btn-map">
+    <div class="tooltip">Tactical Map</div>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/>
+      <line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/>
+    </svg>
+  </div>
+</div>
+<div style="position:fixed;bottom:7px;left:50%;transform:translateX(-50%);z-index:20">
+  <div class="dot-nav"><span class="on"></span><span></span><span></span></div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════════════
+   SECTION 1 — WIDGET OPEN / CLOSE SYSTEM
+   ════════════════════════════════════════════════════════════ */
+
+function toggleWidget(id) {
+  const el  = document.getElementById(id);
+  const btn = document.getElementById('btn-' + id.replace('w-', ''));
+  if (!el) return;
+
+  // If mid-close animation, do nothing — let it finish
+  if (el.classList.contains('closing')) return;
+
+  const isHidden = el.style.display === 'none' || el.style.display === '';
+
+  if (isHidden) {
+    // — OPEN —
+    el.style.display = 'block';
+    el.classList.remove('closing');
+    // Force reflow so animation re-triggers cleanly
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.style.animation = '';
+    if (btn) btn.classList.add('active');
+
+    if (id === 'w-map') {
+      document.body.classList.add('map-active');
+      if (window._leafletMap) setTimeout(() => window._leafletMap.invalidateSize(), 50);
+    }
+    if (id === 'w-kanban') {
+      document.body.classList.add('kanban-active');
+      renderKanban();
+    }
+    if (id === 'w-code') {
+      document.body.classList.add('kanban-active');
+      setTimeout(() => codeRefreshActive(), 100);
+    }
+  } else {
+    // — CLOSE —
+    closeWidget(id);
+  }
+}
+
+function closeWidget(id) {
+  const el  = document.getElementById(id);
+  const btn = document.getElementById('btn-' + id.replace('w-', ''));
+
+  if (btn) btn.classList.remove('active');
+  if (!el || el.classList.contains('closing')) return;
+
+  el.classList.add('closing');
+
+  // Fullscreen special cases
+  if (id === 'w-map')    document.body.classList.remove('map-active');
+  if (id === 'w-kanban') {
+    document.body.classList.remove('kanban-active');
+    // Close detail if open when board closes
+    const det = document.getElementById('w-task-detail');
+    if (det && det.style.display !== 'none') closeWidget('w-task-detail');
+  }
+  if (id === 'w-code') document.body.classList.remove('kanban-active');
+
+  // Close detail backdrop together with detail widget
+  if (id === 'w-task-detail') {
+    const bd = document.getElementById('detail-backdrop');
+    bd.classList.add('closing');
+    bd.addEventListener('animationend', function h(e) {
+      if (e.target !== bd) return;
+      bd.style.display = 'none';
+      bd.classList.remove('closing');
+      bd.removeEventListener('animationend', h);
+    });
+  }
+
+  // Wait for animation to finish, then hide
+  // Guard e.target === el so child animationend events don't fire this early
+  el.addEventListener('animationend', function handler(e) {
+    if (e.target !== el) return;
+    el.style.display = 'none';
+    el.classList.remove('closing');
+    el.removeEventListener('animationend', handler);
+  });
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 2 — ORB TICKS
+   ════════════════════════════════════════════════════════════ */
+
+(function buildOrbTicks() {
+  const tg = document.getElementById('ticks');
+  for (let i = 0; i < 60; i++) {
+    const a = (i / 60) * 2 * Math.PI - Math.PI / 2;
+    const maj = i % 5 === 0, r = 72, len = maj ? 6 : 3;
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', (100 + r * Math.cos(a)).toFixed(2));
+    l.setAttribute('y1', (100 + r * Math.sin(a)).toFixed(2));
+    l.setAttribute('x2', (100 + (r + len) * Math.cos(a)).toFixed(2));
+    l.setAttribute('y2', (100 + (r + len) * Math.sin(a)).toFixed(2));
+    l.setAttribute('stroke', 'rgba(255,255,255,0.4)');
+    l.setAttribute('stroke-width', maj ? '1.2' : '0.6');
+    tg.appendChild(l);
+  }
+})();
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 3 — WIDGET DRAG (mouse)
+   ════════════════════════════════════════════════════════════ */
+
+let _dragging = null, _ox = 0, _oy = 0;
+
+function dragStart(e, id) {
+  _dragging = id; _ox = e.clientX; _oy = e.clientY;
+  const el = document.getElementById(id);
+  const r  = el.getBoundingClientRect();
+  el._dx = r.left; el._dy = r.top;
+  el.style.transition = 'none';
+}
+document.addEventListener('mousemove', e => {
+  if (!_dragging) return;
+  const el = document.getElementById(_dragging);
+  el.style.left   = (el._dx + e.clientX - _ox) + 'px';
+  el.style.top    = (el._dy + e.clientY - _oy) + 'px';
+  el.style.right  = 'auto';
+  el.style.bottom = 'auto';
+});
+document.addEventListener('mouseup', () => { _dragging = null; });
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 4 — KANBAN DATA & RENDERING
+   ════════════════════════════════════════════════════════════ */
+
+let taskIdCounter = 10;
+let tasks = {
+  todo: [
+    { id:'t1', title:'Wire Electron wrapper',         priority:'med',  tag:'DEV',   due:'DUE: JUN 12', desc:'Package the JARVIS web app into an Electron desktop wrapper with proper IPC channels.',                             checklist:['Set up electron-builder','Configure main process','Test IPC events'],                    progress:20  },
+    { id:'t2', title:'Add voice wake word detection', priority:'high', tag:'AI',    due:'DUE: JUN 15', desc:'Integrate a lightweight wake-word model (e.g. Picovoice Porcupine) for hands-free activation.',                    checklist:['Research Porcupine API','Integrate SDK','Test accuracy','Handle false positives'],           progress:0   },
+    { id:'t3', title:'Implement dark mode themes',    priority:'low',  tag:'UI',    due:'DUE: JUN 20', desc:'Add theme toggle with at least three colour palettes: default white, cyan tactical, and amber ops.',               checklist:['Design palette tokens','Build theme switcher'],                                           progress:10  },
+  ],
+  inprog: [
+    { id:'t4', title:'Finish JARVIS widget system',   priority:'high', tag:'DEV',   due:'DUE: JUN 10', desc:'Complete all planned widgets: map, kanban, weather, music, chat, and system monitor.',                             checklist:['Map widget','Chat widget','Music widget','Kanban board','System monitor'],                   progress:75  },
+    { id:'t5', title:'StreamTogether MKV support',    priority:'med',  tag:'VIDEO', due:'DUE: JUN 14', desc:'Investigate and implement browser-side MKV playback using a transcoding or remux approach.',                       checklist:['Research ffmpeg.wasm','Test remux pipeline','Handle subtitle tracks'],                       progress:40  },
+  ],
+  done: [
+    { id:'t6', title:'Design orb UI',                 priority:'low',  tag:'UI',    due:'DONE',        desc:'Created the central JARVIS orb with pulsating ring animations, tick marks, and glowing label.',                    checklist:['SVG ring design','Pulse animation','Label glow effect'],                                   progress:100 },
+    { id:'t7', title:'Build border frame system',     priority:'med',  tag:'UI',    due:'DONE',        desc:'Implemented the notched-corner glowing border frame that wraps the entire JARVIS interface.',                       checklist:['Clip-path notch','Pulse keyframe','Glow box-shadow'],                                      progress:100 },
+  ]
+};
+
+let draggedTaskId = null, draggedFromCol = null;
+let taskLogs = {};
+
+function renderKanban() {
+  ['todo','inprog','done'].forEach(col => {
+    const container = document.getElementById('cards-' + col);
+    container.innerHTML = '';
+    tasks[col].forEach(task => container.appendChild(buildCard(task, col)));
+    document.getElementById('count-' + col).textContent = tasks[col].length;
+  });
+  updateKanbanStats();
+}
+
+function buildCard(task, col) {
+  const card = document.createElement('div');
+  card.className = 'k-card';
+  card.setAttribute('data-id', task.id);
+  card.setAttribute('data-col', col);
+  card.setAttribute('data-priority', task.priority);
+  card.draggable = true;
+  card.innerHTML = `
+    <div class="k-card-accent"></div>
+    <div class="k-card-top">
+      <div class="k-card-title">${task.title}</div>
+      <div class="k-card-priority">${task.priority === 'high' ? 'High' : task.priority === 'med' ? 'Med' : 'Low'}</div>
+    </div>
+    <div class="k-card-meta">
+      <div class="k-card-tag">${task.tag}</div>
+      <div class="k-card-due">${task.due}</div>
+    </div>
+    <div class="k-card-progress">
+      <div class="k-card-prog-track">
+        <div class="k-card-prog-fill" style="width:${task.progress}%"></div>
+      </div>
+    </div>
+    <div class="k-card-bottom">
+      <div class="k-card-id">#${task.id.toUpperCase()}</div>
+      <div class="k-card-open" onclick="openTaskDetail('${task.id}',event)">Details ›</div>
+    </div>`;
+  card.addEventListener('dragstart', e => {
+    draggedTaskId = task.id; draggedFromCol = col;
+    setTimeout(() => card.classList.add('dragging'), 0);
+    e.dataTransfer.effectAllowed = 'move';
+  });
+  card.addEventListener('dragend', () => {
+    card.classList.remove('dragging');
+    document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+  });
+  return card;
+}
+
+function onDragOver(e)  { e.preventDefault(); e.dataTransfer.dropEffect='move'; e.currentTarget.classList.add('drag-over'); }
+function onDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function onDrop(e, targetCol) {
+  e.preventDefault();
+  e.currentTarget.classList.remove('drag-over');
+  if (!draggedTaskId || draggedFromCol === targetCol) return;
+  const idx = tasks[draggedFromCol].findIndex(t => t.id === draggedTaskId);
+  if (idx === -1) return;
+  const [task] = tasks[draggedFromCol].splice(idx, 1);
+  if (targetCol === 'done') task.progress = 100;
+  if (targetCol === 'todo' && task.progress === 100) task.progress = 0;
+  tasks[targetCol].push(task);
+  addLogEntry(task.id, `Moved to ${targetCol==='todo'?'To Do':targetCol==='inprog'?'In Progress':'Done'}`);
+  renderKanban();
+  draggedTaskId = null; draggedFromCol = null;
+}
+
+function updateKanbanStats() {
+  const all   = [...tasks.todo, ...tasks.inprog, ...tasks.done];
+  document.getElementById('kb-total').textContent  = all.length;
+  document.getElementById('kb-active').textContent = tasks.inprog.length;
+  document.getElementById('kb-done').textContent   = tasks.done.length;
+  document.getElementById('kb-high').textContent   = all.filter(t => t.priority === 'high').length;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 5 — TASK DETAIL
+   ════════════════════════════════════════════════════════════ */
+
+function openTaskDetail(taskId, e) {
+  if (e) e.stopPropagation();
+  const task = [...tasks.todo, ...tasks.inprog, ...tasks.done].find(t => t.id === taskId);
+  if (!task) return;
+
+  if (!task._checked) task._checked = new Array(task.checklist.length).fill(false);
+  if (!taskLogs[taskId]) taskLogs[taskId] = ['Task opened · ' + new Date().toLocaleTimeString()];
+
+  // Populate fields
+  document.getElementById('detail-header-label').textContent = 'Task_' + task.id.toUpperCase();
+  document.getElementById('detail-title').textContent        = task.title;
+  document.getElementById('detail-tag').textContent          = task.tag;
+  document.getElementById('detail-due').textContent          = task.due;
+  document.getElementById('detail-desc').textContent         = task.desc;
+  const priEl = document.getElementById('detail-priority');
+  priEl.textContent = task.priority === 'high' ? 'High' : task.priority === 'med' ? 'Med' : 'Low';
+  priEl.className   = 'detail-priority ' + (task.priority === 'high' ? 'hi' : task.priority === 'med' ? 'med' : 'low');
+
+  // Checklist
+  const cl = document.getElementById('detail-checklist');
+  cl.innerHTML = '';
+  task.checklist.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'detail-check-item' + (task._checked[i] ? ' checked' : '');
+    div.innerHTML = `<div class="detail-cb">${task._checked[i] ? '✓' : ''}</div><div class="detail-check-text">${item}</div>`;
+    div.onclick = () => {
+      task._checked[i] = !task._checked[i];
+      task.progress = Math.round((task._checked.filter(Boolean).length / task.checklist.length) * 100);
+      addLogEntry(taskId, `"${item}" ${task._checked[i] ? 'checked' : 'unchecked'}`);
+      renderKanban();
+      openTaskDetail(taskId);
+    };
+    cl.appendChild(div);
+  });
+
+  // Progress bar
+  document.getElementById('detail-prog-pct').textContent    = task.progress + '%';
+  document.getElementById('detail-prog-fill').style.width   = task.progress + '%';
+
+  // Activity log
+  const logEl = document.getElementById('detail-log');
+  logEl.innerHTML = '';
+  (taskLogs[taskId] || []).slice().reverse().forEach((entry, i) => {
+    const d = document.createElement('div');
+    d.className   = 'log-line' + (i === 0 ? ' new' : '');
+    d.textContent = entry;
+    logEl.appendChild(d);
+  });
+
+  // Show backdrop
+  const bd = document.getElementById('detail-backdrop');
+  bd.style.display = 'block';
+  bd.classList.remove('closing');
+  bd.style.animation = 'none';
+  bd.offsetHeight;
+  bd.style.animation = '';
+
+  // Show widget (re-trigger animation so it works even when already open for a different card)
+  const det = document.getElementById('w-task-detail');
+  det.style.display = 'block';
+  det.classList.remove('closing');
+  det.style.animation = 'none';
+  det.offsetHeight;
+  det.style.animation = '';
+}
+
+function addLogEntry(taskId, msg) {
+  if (!taskLogs[taskId]) taskLogs[taskId] = [];
+  taskLogs[taskId].push(msg + ' · ' + new Date().toLocaleTimeString());
+}
+
+// Close detail when clicking backdrop
+document.getElementById('detail-backdrop').addEventListener('click', () => closeWidget('w-task-detail'));
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 6 — NEW TASK MODAL
+   ════════════════════════════════════════════════════════════ */
+
+let _modalDefaultCol = 'todo';
+
+function openNewTaskModal(col) {
+  _modalDefaultCol = col || 'todo';
+  document.getElementById('modal-col').value   = _modalDefaultCol;
+  document.getElementById('modal-title').value = '';
+  document.getElementById('modal-desc').value  = '';
+  document.getElementById('modal-tag').value   = '';
+  document.getElementById('newTaskModal').classList.add('visible');
+  setTimeout(() => document.getElementById('modal-title').focus(), 50);
+}
+function closeNewTaskModal() {
+  document.getElementById('newTaskModal').classList.remove('visible');
+}
+function submitNewTask() {
+  const title = document.getElementById('modal-title').value.trim();
+  if (!title) return;
+  const id  = 't' + (++taskIdCounter);
+  const col = document.getElementById('modal-col').value;
+  tasks[col].push({
+    id,
+    title,
+    priority: document.getElementById('modal-priority').value,
+    tag:      (document.getElementById('modal-tag').value.trim() || 'MISC').toUpperCase(),
+    due:      'NEW',
+    desc:     document.getElementById('modal-desc').value.trim() || 'No description provided.',
+    checklist: ['Complete task'],
+    progress:  0,
+    _checked:  [false]
+  });
+  taskLogs[id] = ['Task created · ' + new Date().toLocaleTimeString()];
+  renderKanban();
+  closeNewTaskModal();
+}
+document.getElementById('newTaskModal').addEventListener('click', function(e) {
+  if (e.target === this) closeNewTaskModal();
+});
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 7 — MUSIC PLAYER
+   ════════════════════════════════════════════════════════════ */
+
+let _playing = false, _progress = 55, _shuffleOn = false, _progInterval = null;
+
+function togglePlay() {
+  _playing = !_playing;
+  document.getElementById('playBtn').textContent    = _playing ? '⏸' : '▶';
+  document.getElementById('playStatus').textContent = _playing ? 'PLAYING' : 'IDLE';
+  if (_playing) {
+    _progInterval = setInterval(() => {
+      _progress = Math.min(_progress + 0.3, 100);
+      document.getElementById('progFill').style.width = _progress + '%';
+      if (_progress >= 100) {
+        clearInterval(_progInterval); _playing = false;
+        document.getElementById('playBtn').textContent    = '▶';
+        document.getElementById('playStatus').textContent = 'IDLE';
+      }
+    }, 200);
+  } else {
+    clearInterval(_progInterval);
+  }
+}
+function prevTrack()    { _progress = 0; document.getElementById('progFill').style.width = '0%'; }
+function nextTrack()    { _progress = 0; document.getElementById('progFill').style.width = '0%'; }
+function toggleShuffle() {
+  _shuffleOn = !_shuffleOn;
+  document.getElementById('shuffleBtn').style.color       = _shuffleOn ? '#ff9f1a' : '';
+  document.getElementById('shuffleBtn').style.borderColor = _shuffleOn ? 'rgba(255,159,26,0.5)' : '';
+}
+function scrub(e) {
+  const bar = document.getElementById('progBar'), r = bar.getBoundingClientRect();
+  _progress = Math.max(0, Math.min(100, ((e.clientX - r.left) / r.width) * 100));
+  document.getElementById('progFill').style.width = _progress + '%';
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 8 — CHAT
+   ════════════════════════════════════════════════════════════ */
+
+const _jarvisReplies = [
+  'Understood, Sir. Processing your request.',
+  'Right away. Anything else I can assist with?',
+  'Confirmed. Standing by for further instructions.',
+  'Of course. Done.',
+  'Noted. I will keep that in mind, Sir.',
+  'Executing command. All systems responding normally.',
+];
+function sendMsg(e)    { if (e.key === 'Enter') sendFromBtn(); }
+function sendFromBtn() {
+  const inp = document.getElementById('chatIn');
+  const val = inp.value.trim(); if (!val) return;
+  addChatLine('user', val); inp.value = '';
+
+  // If a file is attached, give a file-aware simulated response
+  if (_uploadedFile) {
+    setTimeout(() => addChatLine('jarvis', _getSimulatedResponse(val, _uploadedFile)), 700);
+  } else {
+    setTimeout(() => addChatLine('jarvis', _jarvisReplies[Math.floor(Math.random() * _jarvisReplies.length)]), 600);
+  }
+}
+function addChatLine(type, text) {
+  const body = document.getElementById('chatBody');
+  const d = document.createElement('div'); d.className = 'chat-line ' + type; d.textContent = text;
+  body.appendChild(d); body.scrollTop = body.scrollHeight;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 9 — SYSTEM STATS & UPTIME
+   ════════════════════════════════════════════════════════════ */
+
+function fakeStats() {
+  const cpu = Math.round(5 + Math.random() * 20);
+  const ram = Math.round(40 + Math.random() * 15);
+  const tmp = Math.round(55 + Math.random() * 15);
+  document.getElementById('cpuVal').textContent  = cpu + '%';
+  document.getElementById('ramVal').textContent  = ram + '%';
+  document.getElementById('cpuBar').style.width  = cpu + '%';
+  document.getElementById('ramBar').style.width  = ram + '%';
+  document.getElementById('coreTemp').textContent = tmp + '°C';
+}
+setInterval(fakeStats, 3000);
+
+let _uptimeSec = 439;
+setInterval(() => {
+  _uptimeSec++;
+  const h = Math.floor(_uptimeSec / 3600);
+  const m = Math.floor((_uptimeSec % 3600) / 60);
+  const s = _uptimeSec % 60;
+  document.getElementById('uptime').textContent =
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}, 1000);
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 10 — MAP ENGINE
+   ════════════════════════════════════════════════════════════ */
+
+let mapLayers = {}, currentLayer = 'dark', trafficOn = false;
+
+function initMapEngine() {
+  if (!document.getElementById('leaflet-map')) return;
+  const malibu = [34.0259, -118.7798];
+  const m = L.map('leaflet-map', {
+    zoomControl: false, attributionControl: true,
+    maxBoundsViscosity: 0.7, rotate: true, touchRotate: true
+  }).setView(malibu, 11);
+  window._leafletMap = m;
+
+  mapLayers.dark    = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 20 });
+  mapLayers.street  = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',           { maxZoom: 19 });
+  mapLayers.sat     = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 });
+  mapLayers.traffic = L.tileLayer('https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=FRRtYDkIPZ0sXroqNaHPqP9MGy3hyAcN', { maxZoom: 18, opacity: 0.8 });
+
+  mapLayers[currentLayer].addTo(m);
+  m.on('mousemove', e => {
+    document.getElementById('mapCoords').textContent =
+      e.latlng.lat.toFixed(4) + '° N, ' + e.latlng.lng.toFixed(4) + '° E';
+  });
+  makeGlowMarker(malibu, 'Point Zero Central Command').addTo(m);
+}
+
+function makeGlowMarker(ll, title) {
+  const icon = L.divIcon({
+    className: 'custom-glow-marker',
+    html: `<div style="position:relative;width:12px;height:12px;">
+      <div style="position:absolute;inset:-6px;background:#00d4ff;border-radius:50%;opacity:0.4;animation:dotBlink 1.5s ease-in-out infinite;"></div>
+      <div style="width:12px;height:12px;background:#fff;border:2px solid #00bfff;border-radius:50%;box-shadow:0 0 10px #00d4ff;"></div>
+    </div>`,
+    iconSize: [12,12], iconAnchor: [6,6]
+  });
+  return L.marker(ll, { icon }).bindPopup(`<b>${title}</b>`);
+}
+
+function setLayer(name) {
+  if (!window._leafletMap || currentLayer === name) return;
+  window._leafletMap.removeLayer(mapLayers[currentLayer]);
+  mapLayers[name].addTo(window._leafletMap);
+  currentLayer = name;
+  document.getElementById('layerLabel').textContent = name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function toggleTraffic() {
+  if (!window._leafletMap) return;
+  trafficOn = !trafficOn;
+  const btn  = document.getElementById('btnTraffic');
+  const stat = document.getElementById('trafficLabel');
+  if (trafficOn) {
+    mapLayers.traffic.addTo(window._leafletMap);
+    btn.style.borderColor = 'rgba(0,210,255,0.7)';
+    btn.style.color       = '#00d4ff';
+    btn.style.boxShadow   = '0 0 10px rgba(0,210,255,0.4)';
+    stat.textContent      = 'ON';
+    stat.style.color      = '#00d4ff';
+  } else {
+    window._leafletMap.removeLayer(mapLayers.traffic);
+    btn.style.borderColor = ''; btn.style.color = ''; btn.style.boxShadow = '';
+    stat.textContent      = 'OFF'; stat.style.color = '';
+  }
+}
+
+function mapRotateLeft()   { window._leafletMap && window._leafletMap.setBearing(window._leafletMap.getBearing() - 45); }
+function mapRotateRight()  { window._leafletMap && window._leafletMap.setBearing(window._leafletMap.getBearing() + 45); }
+function mapResetBearing() { window._leafletMap && window._leafletMap.setBearing(0); }
+function mapZoomIn()  { window._leafletMap && window._leafletMap.zoomIn(); }
+function mapZoomOut() { window._leafletMap && window._leafletMap.zoomOut(); }
+
+function goToMe() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(pos => {
+    const ll = [pos.coords.latitude, pos.coords.longitude];
+    window._leafletMap.flyTo(ll, 13, { duration: 1.5 });
+    makeGlowMarker(ll, 'You are here').addTo(window._leafletMap).openPopup();
+  });
+}
+
+function searchLocation(e) {
+  if (e.key !== 'Enter') return;
+  const q = document.getElementById('mapSearchIn').value.trim(); if (!q) return;
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(q)}`)
+    .then(r => r.json())
+    .then(d => {
+      if (d && d.length > 0) {
+        const ll = [parseFloat(d[0].lat), parseFloat(d[0].lon)];
+        window._leafletMap.panTo(ll);
+        makeGlowMarker(ll, d[0].display_name.split(',')[0]).addTo(window._leafletMap).openPopup();
+      }
+    });
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 11 — INIT (all widgets hidden on load)
+   ════════════════════════════════════════════════════════════ */
+
+window.addEventListener('DOMContentLoaded', () => {
+  initMapEngine();
+
+  // Hide every widget on load — nothing open by default
+  ['w-map', 'w-kanban', 'w-task-detail', 'w-music', 'w-chat', 'w-sys', 'w-weather', 'w-calendar', 'w-upload', 'w-code'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+
+  // Ensure backdrop is hidden
+  document.getElementById('detail-backdrop').style.display = 'none';
+
+  // Remove active class from all icon buttons
+  document.querySelectorAll('.icon-btn').forEach(b => b.classList.remove('active'));
+
+  // Boot calendar
+  calInit();
+});
+/* ════════════════════════════════════════════════════════════
+   SECTION 12 — CALENDAR
+   ════════════════════════════════════════════════════════════ */
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const DAYS_SHORT = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+// Event store: key = "YYYY-MM-DD", value = array of { time, title, priority }
+let calEvents = {
+  [_todayKey(0)]:  [{ time:'09:00', title:'JARVIS System Boot', priority:'hi' }, { time:'14:00', title:'Widget review session', priority:'med' }],
+  [_todayKey(2)]:  [{ time:'10:30', title:'Electron wrapper meeting', priority:'hi' }],
+  [_todayKey(5)]:  [{ time:'08:00', title:'StreamTogether deploy', priority:'med' }, { time:'16:00', title:'Code review', priority:'low' }],
+  [_todayKey(-1)]: [{ time:'11:00', title:'Voice wake-word test', priority:'med' }],
+};
+
+function _todayKey(offsetDays) {
+  const d = new Date(); d.setDate(d.getDate() + offsetDays);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+let calViewYear, calViewMonth, calSelectedKey = null;
+
+function calInit() {
+  const now = new Date();
+  calViewYear  = now.getFullYear();
+  calViewMonth = now.getMonth();
+  calSelectedKey = _todayKey(0);
+  calRender();
+  calTickClock();
+  setInterval(calTickClock, 1000);
+}
+
+function calTickClock() {
+  const now = new Date();
+  const hh  = String(now.getHours()).padStart(2,'0');
+  const mm  = String(now.getMinutes()).padStart(2,'0');
+  const ss  = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('cal-hhmm').textContent = hh + ':' + mm;
+  document.getElementById('cal-ss').textContent   = ':' + ss;
+  document.getElementById('cal-date-label').innerHTML =
+    DAYS_SHORT[now.getDay()].toUpperCase() + '<br>' +
+    String(now.getDate()).padStart(2,'0') + ' ' + MONTHS[now.getMonth()].toUpperCase().slice(0,3) + ' ' + now.getFullYear();
+}
+
+function calRender() {
+  document.getElementById('cal-month-label').textContent =
+    MONTHS[calViewMonth].toUpperCase() + ' · ' + calViewYear;
+
+  const today    = new Date();
+  const firstDay = new Date(calViewYear, calViewMonth, 1).getDay();
+  const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+  const daysInPrev  = new Date(calViewYear, calViewMonth, 0).getDate();
+
+  const grid = document.getElementById('cal-grid');
+  grid.innerHTML = '';
+
+  const totalCells = Math.ceil((firstDay + daysInMonth) / 7) * 7;
+
+  for (let i = 0; i < totalCells; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'cal-day';
+
+    let dayNum, year = calViewYear, month = calViewMonth, isOther = false;
+    if (i < firstDay) {
+      // Prev month days
+      dayNum = daysInPrev - firstDay + i + 1;
+      month  = calViewMonth - 1;
+      if (month < 0) { month = 11; year--; }
+      isOther = true;
+      cell.classList.add('other-month');
+    } else if (i >= firstDay + daysInMonth) {
+      // Next month days
+      dayNum = i - firstDay - daysInMonth + 1;
+      month  = calViewMonth + 1;
+      if (month > 11) { month = 0; year++; }
+      isOther = true;
+      cell.classList.add('other-month');
+    } else {
+      dayNum = i - firstDay + 1;
+    }
+
+    const key = year + '-' + String(month+1).padStart(2,'0') + '-' + String(dayNum).padStart(2,'0');
+
+    // Today highlight
+    if (!isOther && dayNum === today.getDate() && calViewMonth === today.getMonth() && calViewYear === today.getFullYear()) {
+      cell.classList.add('today');
+    }
+    // Selected
+    if (key === calSelectedKey) cell.classList.add('selected');
+
+    // Day number
+    const numEl = document.createElement('div');
+    numEl.className = 'cal-day-num';
+    numEl.textContent = dayNum;
+    cell.appendChild(numEl);
+
+    // Event dots
+    if (calEvents[key] && calEvents[key].length > 0) {
+      const dotsEl = document.createElement('div');
+      dotsEl.className = 'cal-day-dots';
+      calEvents[key].slice(0, 3).forEach(ev => {
+        const dot = document.createElement('div');
+        dot.className = 'cal-dot ' + (ev.priority || 'med');
+        dotsEl.appendChild(dot);
+      });
+      cell.appendChild(dotsEl);
+    }
+
+    if (!isOther) {
+      cell.onclick = () => calSelectDay(key, dayNum);
+    }
+    grid.appendChild(cell);
+  }
+
+  // Refresh events panel for selected key
+  if (calSelectedKey) calShowEvents(calSelectedKey);
+}
+
+function calSelectDay(key, dayNum) {
+  calSelectedKey = key;
+  // Re-render to update selected highlight
+  calRender();
+}
+
+function calShowEvents(key) {
+  const parts = key.split('-');
+  const label = String(parseInt(parts[2])).padStart(2,'0') + ' ' +
+    MONTHS[parseInt(parts[1])-1].toUpperCase().slice(0,3) + ' ' + parts[0];
+  document.getElementById('cal-events-date').textContent = label;
+
+  const list = document.getElementById('cal-events-list');
+  list.innerHTML = '';
+  const evs = calEvents[key] || [];
+
+  if (evs.length === 0) {
+    list.innerHTML = '<div class="cal-no-events">No events scheduled</div>';
+    return;
+  }
+
+  // Sort by time
+  const sorted = [...evs].sort((a,b) => a.time.localeCompare(b.time));
+  sorted.forEach(ev => {
+    const item = document.createElement('div');
+    item.className = 'cal-event-item ' + (ev.priority || 'med');
+    item.innerHTML = `
+      <div class="cal-event-time">${ev.time}</div>
+      <div class="cal-event-title">${ev.title}</div>
+      <div class="cal-event-tag">${ev.priority === 'hi' ? 'HIGH' : ev.priority === 'low' ? 'LOW' : 'MED'}</div>`;
+    list.appendChild(item);
+  });
+}
+
+function calPrevMonth() {
+  calViewMonth--;
+  if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+  calRender();
+}
+function calNextMonth() {
+  calViewMonth++;
+  if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+  calRender();
+}
+
+function calAddEvent(e) { if (e.key === 'Enter') calAddEventBtn(); }
+function calAddEventBtn() {
+  const title = document.getElementById('cal-add-title').value.trim();
+  const time  = document.getElementById('cal-add-time').value.trim() || '00:00';
+  const key   = calSelectedKey || _todayKey(0);
+  if (!title) return;
+  if (!calEvents[key]) calEvents[key] = [];
+  calEvents[key].push({ time, title, priority: 'med' });
+  document.getElementById('cal-add-title').value = '';
+  document.getElementById('cal-add-time').value  = '';
+  calRender();
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 13 — FILE UPLOAD
+   ════════════════════════════════════════════════════════════ */
+
+let _uploadedFile   = null; // { name, size, type, category, content }
+let _uploadProgress = null;
+
+const FILE_ICONS = { pdf:'📄', img:'🖼️', text:'📝', data:'📊', other:'📎' };
+const FILE_CATS  = {
+  'application/pdf': 'pdf',
+  'text/plain':'text', 'text/csv':'data', 'text/markdown':'text',
+  'application/json':'data',
+  'image/png':'img','image/jpeg':'img','image/gif':'img','image/webp':'img',
+};
+
+function _getFileCat(mime, name) {
+  if (FILE_CATS[mime]) return FILE_CATS[mime];
+  const ext = name.split('.').pop().toLowerCase();
+  if (['txt','md','text'].includes(ext)) return 'text';
+  if (['csv','json','xml'].includes(ext)) return 'data';
+  if (['png','jpg','jpeg','gif','webp'].includes(ext)) return 'img';
+  if (ext === 'pdf') return 'pdf';
+  return 'other';
+}
+
+function _fmtSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1048576) return (bytes/1024).toFixed(1) + ' KB';
+  return (bytes/1048576).toFixed(1) + ' MB';
+}
+
+/* ── Drag / drop zone ── */
+function uploadDragOver(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.add('dragover');
+}
+function uploadDragLeave(e) {
+  document.getElementById('upload-zone').classList.remove('dragover');
+}
+function uploadDrop(e) {
+  e.preventDefault();
+  document.getElementById('upload-zone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) _processUpload(file);
+}
+function uploadFileSelected(e) {
+  const file = e.target.files[0];
+  if (file) _processUpload(file);
+  e.target.value = ''; // reset so same file can be re-selected
+}
+
+/* ── Core upload flow ── */
+function _processUpload(file) {
+  // Clear any existing upload
+  uploadClearFile(true);
+
+  const cat  = _getFileCat(file.type, file.name);
+  const item = _buildFileItem(file, cat);
+  document.getElementById('upload-file-list').appendChild(item);
+
+  // Read file content
+  const reader = new FileReader();
+reader.onload = (ev) => {
+  _uploadedFile = {
+    name: file.name, size: file.size,
+    type: file.type, category: cat,
+    content: ev.target.result
+  };
+  _simulateProgress(file.name, () => {
+    _markFileReady(file.name);
+    // Check if it's a code file — if so, open in code panel instead of just chat
+    const isCode = codeOpenFromUpload(file.name, ev.target.result);
+    if (!isCode) {
+      // Non-code file just attaches to chat as before
+      _attachToChat(file.name);
+    }
+  });
+};
+  if (cat === 'img') {
+    reader.readAsDataURL(file);
+  } else {
+    reader.readAsText(file);
+  }
+}
+
+function _buildFileItem(file, cat) {
+  const div = document.createElement('div');
+  div.className = 'upload-file-item loading type-' + cat;
+  div.id = 'upload-item-' + _safeId(file.name);
+  div.innerHTML = `
+    <div class="upload-file-top">
+      <div class="upload-file-icon">${FILE_ICONS[cat]}</div>
+      <div class="upload-file-info">
+        <div class="upload-file-name">${file.name}</div>
+        <div class="upload-file-meta">
+          <div class="upload-file-type">${file.name.split('.').pop().toUpperCase()}</div>
+          <div class="upload-file-size">${_fmtSize(file.size)}</div>
+        </div>
+      </div>
+      <div class="upload-file-remove" onclick="uploadClearFile()">✕</div>
+    </div>
+    <div class="upload-progress-wrap" id="upload-prog-wrap-${_safeId(file.name)}">
+      <div class="upload-progress-row">
+        <div class="upload-progress-label">Loading</div>
+        <div class="upload-progress-pct" id="upload-prog-pct-${_safeId(file.name)}">0%</div>
+      </div>
+      <div class="upload-progress-track">
+        <div class="upload-progress-fill" id="upload-prog-fill-${_safeId(file.name)}"></div>
+      </div>
+    </div>
+    <div class="upload-file-status">
+      <div class="upload-status-dot"></div>
+      <div class="upload-file-status-text" id="upload-status-text-${_safeId(file.name)}">Reading file...</div>
+    </div>`;
+  return div;
+}
+
+function _simulateProgress(name, onComplete) {
+  const sid  = _safeId(name);
+  const fill = document.getElementById('upload-prog-fill-' + sid);
+  const pct  = document.getElementById('upload-prog-pct-'  + sid);
+  const txt  = document.getElementById('upload-status-text-' + sid);
+  let p = 0;
+  const labels = ['Reading file...', 'Parsing content...', 'Indexing data...', 'Ready for analysis'];
+  clearInterval(_uploadProgress);
+  _uploadProgress = setInterval(() => {
+    p = Math.min(p + Math.random() * 18 + 4, 100);
+    if (fill) fill.style.width = p + '%';
+    if (pct)  pct.textContent  = Math.round(p) + '%';
+    if (txt)  txt.textContent  = labels[Math.floor((p/100)*3)];
+    if (p >= 100) {
+      clearInterval(_uploadProgress);
+      if (onComplete) onComplete();
+    }
+  }, 80);
+}
+
+function _markFileReady(name) {
+  const sid  = _safeId(name);
+  const item = document.getElementById('upload-item-' + sid);
+  const wrap = document.getElementById('upload-prog-wrap-' + sid);
+  const txt  = document.getElementById('upload-status-text-' + sid);
+  if (item) item.classList.replace('loading','ready');
+  if (wrap) wrap.style.display = 'none';
+  if (txt)  txt.textContent = 'Ready for analysis';
+}
+
+function _attachToChat(name) {
+  // Show attachment bar in chat widget
+  const bar  = document.getElementById('chat-attachment-bar');
+  const label = document.getElementById('chat-attachment-name');
+  if (bar && label) {
+    label.textContent = name;
+    bar.style.display = 'block';
+  }
+  // Add system line to chat
+  addChatLine('sys', '── file attached: ' + name + ' ──');
+  // Open chat if not already open
+  const chat = document.getElementById('w-chat');
+  if (chat && (chat.style.display === 'none' || chat.style.display === '')) {
+    toggleWidget('w-chat');
+  }
+}
+
+function uploadClearFile(silent) {
+  _uploadedFile = null;
+  clearInterval(_uploadProgress);
+  document.getElementById('upload-file-list').innerHTML = '';
+  // Hide chat attachment bar
+  const bar = document.getElementById('chat-attachment-bar');
+  if (bar) bar.style.display = 'none';
+  if (!silent) addChatLine('sys', '── file detached ──');
+}
+
+function _safeId(name) { return name.replace(/[^a-zA-Z0-9]/g, '_'); }
+
+/* ── Simulated AI responses based on file + message ── */
+function _getSimulatedResponse(userMsg, file) {
+  const msg  = userMsg.toLowerCase();
+  const name = file.name.toLowerCase();
+  const cat  = file.category;
+
+  if (msg.includes('summar')) {
+    if (cat === 'pdf')  return `Analysing "${file.name}"... This document appears to contain structured content across multiple sections. Key themes include operational procedures, data summaries, and reference material. A full summary would be generated once the API is connected, Sir.`;
+    if (cat === 'img')  return `Scanning image "${file.name}"... The file is a ${_fmtSize(file.size)} image. Visual analysis capabilities will be available once the vision API is connected. I can see it has been loaded successfully.`;
+    if (cat === 'data') return `Processing "${file.name}"... This data file contains structured records. I can see it loaded at ${_fmtSize(file.size)}. Full parsing and summary will be available with the API connected.`;
+    return `Reading "${file.name}"... The file contains text content. A detailed summary will be generated once the Anthropic API is connected, Sir.`;
+  }
+  if (msg.includes('translat')) {
+    return `Translation mode engaged for "${file.name}". Once the API is connected, I can translate this content to any language you specify. What language would you like, Sir?`;
+  }
+  if (msg.includes('key point') || msg.includes('main point') || msg.includes('highlight')) {
+    return `Extracting key points from "${file.name}"... This feature will be fully operational once the API is connected. The file has been read successfully at ${_fmtSize(file.size)}.`;
+  }
+  if (msg.includes('analys') || msg.includes('analy')) {
+    return `Analysis initiated for "${file.name}" (${file.name.split('.').pop().toUpperCase()}, ${_fmtSize(file.size)}). Full analysis capabilities will be available with the API connected, Sir. Standing by.`;
+  }
+  if (msg.includes('what') && (msg.includes('file') || msg.includes('contain') || msg.includes('in'))) {
+    return `"${file.name}" is a ${file.name.split('.').pop().toUpperCase()} file, ${_fmtSize(file.size)} in size. It has been loaded and indexed successfully. I can summarise, translate, extract key points, or analyse it once the API is connected.`;
+  }
+  // Generic fallback
+  return `Received your command regarding "${file.name}", Sir. This file is loaded and ready. Full AI processing will be available once the Anthropic API is connected. You can ask me to summarise, translate, extract key points, or analyse it.`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SECTION 14 — CODE PANEL
+   ════════════════════════════════════════════════════════════ */
+
+// Language detection map
+const CODE_LANG_MAP = {
+  js:'javascript', mjs:'javascript', ts:'javascript',
+  html:'htmlmixed', htm:'htmlmixed',
+  css:'css', scss:'css', less:'css',
+  py:'python', python:'python',
+  json:'javascript', json5:'javascript',
+  xml:'xml', svg:'xml',
+  md:'markdown', txt:'null'
+};
+const CODE_LANG_LABELS = {
+  javascript:'JS', htmlmixed:'HTML', css:'CSS',
+  python:'PY', xml:'XML', markdown:'MD', null:'TXT'
+};
+
+// Code tab store: [{ id, name, lang, cm }]
+let _codeTabs   = [];
+let _activeTabId = null;
+let _tabCounter  = 0;
+
+/* ── Tab management ── */
+function codeNewTab(name, content, lang) {
+  const id   = 'ct' + (++_tabCounter);
+  const fname = name || 'untitled_' + _tabCounter + '.js';
+  const mode  = lang || 'javascript';
+
+  // Create editor container
+  const edWrap = document.createElement('div');
+  edWrap.className = 'code-editor-instance';
+  edWrap.id = 'code-ed-' + id;
+  document.getElementById('code-editors').appendChild(edWrap);
+
+  // Init CodeMirror
+  const cm = CodeMirror(edWrap, {
+    value: content || _codeDefaultSnippet(mode),
+    mode: mode,
+    theme: 'dracula',
+    lineNumbers: true,
+    matchBrackets: true,
+    autoCloseBrackets: true,
+    styleActiveLine: true,
+    indentUnit: 2,
+    tabSize: 2,
+    indentWithTabs: false,
+    lineWrapping: false,
+    extraKeys: {
+      'Tab': cm => cm.execCommand('insertSoftTab'),
+      'Ctrl-/': cm => cm.execCommand('toggleComment'),
+    }
+  });
+
+  // Update HUD on cursor move
+  cm.on('cursorActivity', () => {
+    if (_activeTabId !== id) return;
+    const cur = cm.getCursor();
+    document.getElementById('code-hud-line').textContent = cur.line + 1;
+    document.getElementById('code-hud-col').textContent  = cur.ch + 1;
+  });
+
+  const tab = { id, name: fname, lang: mode, cm };
+  _codeTabs.push(tab);
+  _renderTabBar();
+  codeSetActiveTab(id);
+  codeTermLog('info', 'New tab opened: ' + fname);
+  return tab;
+}
+
+function codeSetActiveTab(id) {
+  _activeTabId = id;
+
+  // Toggle editor visibility
+  document.querySelectorAll('.code-editor-instance').forEach(el => el.classList.remove('active'));
+  const edEl = document.getElementById('code-ed-' + id);
+  if (edEl) edEl.classList.add('active');
+
+  // Update tab bar
+  document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+  const tabEl = document.getElementById('code-tab-' + id);
+  if (tabEl) tabEl.classList.add('active');
+
+  const tab = _codeTabs.find(t => t.id === id);
+  if (tab) {
+    document.getElementById('code-hud-lang').textContent  = CODE_LANG_LABELS[tab.lang] || tab.lang.toUpperCase();
+    const cur = tab.cm.getCursor();
+    document.getElementById('code-hud-line').textContent = cur.line + 1;
+    document.getElementById('code-hud-col').textContent  = cur.ch + 1;
+    setTimeout(() => tab.cm.refresh(), 10);
+  }
+}
+
+function codeCloseTab(id, e) {
+  if (e) e.stopPropagation();
+  const idx = _codeTabs.findIndex(t => t.id === id);
+  if (idx === -1) return;
+
+  // Remove editor DOM
+  const edEl = document.getElementById('code-ed-' + id);
+  if (edEl) edEl.remove();
+
+  _codeTabs.splice(idx, 1);
+
+  // Activate adjacent tab
+  if (_codeTabs.length > 0) {
+    const next = _codeTabs[Math.min(idx, _codeTabs.length - 1)];
+    codeSetActiveTab(next.id);
+  } else {
+    _activeTabId = null;
+    document.getElementById('code-hud-lang').textContent = '—';
+    document.getElementById('code-hud-line').textContent = '1';
+    document.getElementById('code-hud-col').textContent  = '1';
+  }
+  _renderTabBar();
+  codeTermLog('info', 'Tab closed.');
+}
+
+function _renderTabBar() {
+  const bar = document.getElementById('code-tab-bar');
+  bar.innerHTML = '';
+  _codeTabs.forEach(tab => {
+    const t = document.createElement('div');
+    t.className = 'code-tab' + (tab.id === _activeTabId ? ' active' : '');
+    t.id = 'code-tab-' + tab.id;
+    t.innerHTML = `
+      <span style="overflow:hidden;text-overflow:ellipsis;flex:1">${tab.name}</span>
+      <span class="code-tab-lang">${CODE_LANG_LABELS[tab.lang] || 'CODE'}</span>
+      <span class="code-tab-close" onclick="codeCloseTab('${tab.id}',event)">✕</span>`;
+    t.onclick = () => codeSetActiveTab(tab.id);
+    bar.appendChild(t);
+  });
+  // Add + button
+  const add = document.createElement('div');
+  add.className = 'code-tab-add';
+  add.textContent = '+';
+  add.title = 'New tab';
+  add.onclick = () => codeNewTab();
+  bar.appendChild(add);
+  document.getElementById('code-hud-tabs').textContent = _codeTabs.length;
+}
+
+/* ── Active tab helpers ── */
+function _getActiveTab() { return _codeTabs.find(t => t.id === _activeTabId) || null; }
+
+function codeRefreshActive() {
+  const tab = _getActiveTab();
+  if (tab) tab.cm.refresh();
+}
+
+function codeCopyActive() {
+  const tab = _getActiveTab();
+  if (!tab) return;
+  navigator.clipboard.writeText(tab.cm.getValue()).then(() => {
+    codeTermLog('success', 'Code copied to clipboard.');
+  });
+}
+
+function codeFormatActive() {
+  const tab = _getActiveTab();
+  if (!tab) { codeTermLog('error', 'No active tab to format.'); return; }
+  // Basic auto-indent: re-apply indentation for each line
+  const cm = tab.cm;
+  cm.operation(() => {
+    for (let i = 0; i < cm.lineCount(); i++) cm.indentLine(i, 'smart');
+  });
+  codeTermLog('success', 'Code formatted.');
+}
+
+function codeClearTerminal() {
+  document.getElementById('code-terminal-output').innerHTML =
+    '<div class="code-term-line sys">── terminal cleared ──</div>';
+}
+
+function codeTermLog(type, msg) {
+  const out = document.getElementById('code-terminal-output');
+  if (!out) return;
+  const d = document.createElement('div');
+  d.className = 'code-term-line ' + type;
+  d.textContent = msg;
+  out.appendChild(d);
+  out.scrollTop = out.scrollHeight;
+}
+
+/* ── Ask GRACE ── */
+function codeAskKeydown(e) { if (e.key === 'Enter') codeAskGrace(); }
+
+function codeAskGrace() {
+  const inp = document.getElementById('code-ask-input');
+  const q   = inp.value.trim();
+  if (!q && !_getActiveTab()) return;
+
+  const tab  = _getActiveTab();
+  const query = q || 'Check this code for issues';
+  inp.value = '';
+
+  codeTermLog('info', 'You: ' + query);
+
+  // Build context from all open tabs
+  const allFiles = _codeTabs.map(t => t.name).join(', ');
+  setTimeout(() => {
+    const response = _graceCodeResponse(query, tab, _codeTabs);
+    codeTermLog('grace', response);
+    if (_codeTabs.length > 1) {
+      codeTermLog('info', 'Open files: ' + allFiles);
+    }
+  }, 700);
+}
+
+function _graceCodeResponse(query, activeTab, allTabs) {
+  const q = query.toLowerCase();
+  const fname = activeTab ? activeTab.name : 'your file';
+  const lang  = activeTab ? (CODE_LANG_LABELS[activeTab.lang] || activeTab.lang) : 'code';
+  const lines = activeTab ? activeTab.cm.lineCount() : 0;
+
+  if (q.includes('bug') || q.includes('error') || q.includes('issue') || q.includes('fix') || q.includes('debug')) {
+    return `Scanning ${fname} (${lines} lines, ${lang})... No critical syntax errors detected in simulation mode. Once the API is connected I will run a full static analysis and flag any bugs, unused variables, and logical errors with exact line numbers.`;
+  }
+  if (q.includes('summar') || q.includes('explain') || q.includes('what does')) {
+    return `${fname} is a ${lines}-line ${lang} file. In simulation mode I can see its structure but full explanation requires the API. Once connected I will break it down function by function in plain English.`;
+  }
+  if (q.includes('optimi') || q.includes('improve') || q.includes('refactor')) {
+    return `Analysing ${fname} for optimisation opportunities... Simulation mode active. With the API connected I will suggest performance improvements, redundant code removal, and modern syntax upgrades specific to ${lang}.`;
+  }
+  if (q.includes('cross') || q.includes('connect') || (q.includes('check') && allTabs.length > 1)) {
+    const names = allTabs.map(t => t.name).join(' and ');
+    return `Cross-referencing ${names}... I can see all ${allTabs.length} files are open. Once the API is connected I will trace imports, function calls, and variable references between them and flag any mismatches or missing connections.`;
+  }
+  if (q.includes('comment') || q.includes('document')) {
+    return `Ready to document ${fname}. Once the API is connected I will generate inline comments and a JSDoc/docstring header for every function in the file.`;
+  }
+  if (q.includes('test') || q.includes('unit test')) {
+    return `I can generate unit tests for ${fname} once the API is connected. I will produce full test coverage for every exported function using the appropriate testing framework for ${lang}.`;
+  }
+  // Generic
+  return `Received your query about ${fname} (${lang}, ${lines} lines). Simulation mode is active — full AI analysis will be available once the Anthropic API is connected. I have visibility into all ${allTabs.length} open file${allTabs.length !== 1 ? 's' : ''}.`;
+}
+
+/* ── Default snippet per language ── */
+function _codeDefaultSnippet(mode) {
+  const snippets = {
+    javascript: `// JavaScript · New File\n\nfunction greet(name) {\n  return \`Hello, \${name}!\`;\n}\n\nconsole.log(greet('GRACE'));`,
+    htmlmixed:  `<!DOCTYPE html>\n<html lang="en">\n<head>\n  <meta charset="UTF-8">\n  <title>New File</title>\n</head>\n<body>\n  <!-- Your content here -->\n</body>\n</html>`,
+    css:        `/* CSS · New File */\n\n:root {\n  --primary: #ffffff;\n  --bg: #000000;\n}\n\nbody {\n  margin: 0;\n  background: var(--bg);\n  color: var(--primary);\n}`,
+    python:     `# Python · New File\n\ndef greet(name: str) -> str:\n    return f"Hello, {name}!"\n\nif __name__ == "__main__":\n    print(greet("GRACE"))`,
+    xml:        `<?xml version="1.0" encoding="UTF-8"?>\n<root>\n  <!-- Your content here -->\n</root>`,
+  };
+  return snippets[mode] || '// New file\n';
+}
+
+/* ── Auto-open from file upload ── */
+const CODE_EXTENSIONS = ['js','mjs','ts','html','htm','css','scss','py','json','xml','svg','md'];
+
+function codeOpenFromUpload(filename, content) {
+  const ext  = filename.split('.').pop().toLowerCase();
+  if (!CODE_EXTENSIONS.includes(ext)) return false;
+
+  const lang = CODE_LANG_MAP[ext] || 'javascript';
+
+  // Open code panel if not open
+  const panel = document.getElementById('w-code');
+  if (panel && (panel.style.display === 'none' || panel.style.display === '')) {
+    toggleWidget('w-code');
+  }
+
+  // Open file in new tab
+  setTimeout(() => {
+    codeNewTab(filename, content, lang);
+    codeTermLog('sys', '── file loaded from upload: ' + filename + ' ──');
+    addChatLine('sys', '── code file detected: ' + filename + ' — opened in Code Panel ──');
+  }, 200);
+
+  return true;
+}
+
+</script>
+</body>
+</html>
